@@ -8,10 +8,8 @@
 \usepackage{float}
 
 \usepackage{hyperref}
-\usetikzlibrary{arrows.meta,positioning}
-
 \usepackage{tikz}
-\usetikzlibrary{positioning}
+\usetikzlibrary{arrows.meta,positioning}
 
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
@@ -32,9 +30,8 @@
 \setlength{\belowcaptionskip}{2pt}
 \setlength{\parskip}{0pt}
 
-
-\title{Análise de Vulnerabilidades de Memória Assistida por Agentes de IA: Um Estudo Experimental com PHP2Shell\thanks{O código-fonte deste projeto está disponível em:
-\url{https://github.com/}}}
+\title{Núcleos não são a correção: disponibilidade de um servidor web PHP sob colisão de hash (CVE-2011-4885) em uma CPU híbrida\thanks{O código-fonte, os dados brutos e os scripts deste projeto estão disponíveis em:
+\url{https://github.com/adrianoaraujods/pucminas-cc-ac3-tp02}}}
 
 \author{Adriano Araújo\inst{1}, Artur Rizzi\inst{1}, Eduardo Aniceto\inst{1}, Izabel Chaves\inst{1}\orcidlink{0009-0008-9198-3909},\\ Pedro Guimarães\inst{1}}
 
@@ -53,233 +50,497 @@ Pontifícia Universidade Católica de Minas Gerais (PUC Minas)\\
 % ABSTRACT
 %-----------------------------------------------
 \begin{abstract}
-Artificial intelligence agents can help automate software vulnerability analysis, but their effectiveness and reproducibility require further evaluation. This work proposes an experimental study of OpenCode for analyzing memory vulnerabilities, using PHP2Shell as a case study. The methodology includes a controlled environment, standardized instructions, and experimental validation of the findings. The gem5 simulator may be used to investigate relevant architectural aspects, depending on software compatibility. The evaluation will consider detection accuracy, false positives and negatives, analysis time, computational cost, and reproducibility. The goal is to identify the capabilities and limitations of AI-assisted vulnerability analysis.
+Adding cores is the usual answer to a saturated web server, but an
+algorithmic complexity attack turns each request into a variable amount of
+CPU work, so the value of an extra core depends on how much work the
+attacker can force. This paper measures, in an isolated laboratory, how the
+number and the type of cores affect the availability of a PHP web server
+under CVE-2011-4885, the hash-collision attack against PHP's input parser.
+We run PHP 5.3.8 (vulnerable) and 5.3.9 (fixed by \texttt{max\_input\_vars})
+on Apache 2.2 prefork, pinned to the P-cores, E-cores and SMT threads of an
+Intel Core i7-13700KF. A 512 KB request with 32{,}000 colliding parameter
+names costs about one second of a P-core and 1.4 seconds of an
+E-core. Under a fixed offered rate, availability collapses when the attack's
+CPU demand reaches the number of available cores; under a fixed number of
+connections, the attack rate grows with the server's own capacity. The
+mitigation reduces the per-request cost by more than two orders of magnitude,
+which is worth far more than any plausible core count. Cores move the
+saturation point; they do not remove it.
 \end{abstract}
 
 %-----------------------------------------------
 % RESUMO
 %-----------------------------------------------
 \begin{resumo}
-Agentes de inteligência artificial podem auxiliar na análise de
-vulnerabilidades de software, mas sua eficácia e reprodutibilidade
-precisam ser avaliadas. Este trabalho propõe um estudo experimental
-do OpenCode na análise de vulnerabilidades de memória, utilizando o
-PHP2Shell como estudo de caso. A metodologia inclui um ambiente
-controlado, instruções padronizadas e validação experimental dos
-resultados. O simulador gem5 poderá ser utilizado para investigar
-aspectos arquiteturais relevantes, conforme a compatibilidade do
-software. A avaliação considerará a precisão na identificação de
-falhas, os falsos positivos e negativos, o tempo de análise, o custo computacional e a reprodutibilidade. O objetivo é compreender as capacidades e limitações da análise de vulnerabilidades assistida por IA.
+Adicionar núcleos é a resposta habitual a um servidor web saturado, mas um
+ataque de complexidade algorítmica transforma cada requisição em uma
+quantidade variável de trabalho de CPU, de modo que o valor de um núcleo
+extra depende de quanto trabalho o atacante consegue impor. Este artigo
+mede, em laboratório isolado, como o número e o tipo de núcleos afetam a
+disponibilidade de um servidor web PHP sob o CVE-2011-4885, o ataque de
+colisão de hash contra o analisador de entrada do PHP. Executamos PHP 5.3.8
+(vulnerável) e 5.3.9 (corrigido por \texttt{max\_input\_vars}) sobre Apache
+2.2 prefork, fixados nos P-cores, E-cores e threads SMT de um Intel Core
+i7-13700KF. Uma requisição de 512 KB com 32.000 nomes de parâmetros
+colidentes custa cerca de um segundo de um P-core e 1,4 segundo de
+um E-core. Sob taxa oferecida fixa, a disponibilidade colapsa quando a
+demanda de CPU do ataque alcança o número de núcleos disponíveis; sob
+número fixo de conexões, a taxa de ataque cresce com a capacidade do
+próprio servidor. A correção reduz o custo por requisição em mais de duas
+ordens de grandeza, o que vale muito mais do que qualquer número plausível
+de núcleos. Núcleos deslocam o ponto de saturação; não o eliminam.
 \end{resumo}
 
-\textbf{Keywords:} Artificial intelligence agents; Software security; Memory vulnerabilities; gem5; OpenCode; PHP2Shell.
+\textbf{Keywords:} algorithmic complexity attack; hash collision; CVE-2011-4885; multicore; P-core; E-core; availability.
 %-----------------------------------------------
 % INTRODUÇÃO
-% Deve escrever sobre hipótese, objetivo geral, objetivo específico
 %-----------------------------------------------
 \section{Introdução}
 
-Vulnerabilidades de memória, como estouros de buffer, uso após a liberação e acessos fora dos limites, continuam entre as falhas mais críticas de software, pois podem levar à execução remota de código e ao comprometimento total do sistema. Sua análise é trabalhosa: exige a leitura de grandes bases de código, a formulação de hipóteses sobre o fluxo de dados e a construção de entradas capazes de reproduzir a falha em um ambiente controlado.
+Um servidor web é, do ponto de vista de capacidade, um sistema de filas:
+requisições chegam, esperam por um trabalhador e recebem serviço. Quando a
+utilização se aproxima de 100\%, a latência cresce sem limite e, acima de
+100\%, a fila não se estabiliza mais. A resposta tradicional a esse
+problema é horizontal ou vertical: mais máquinas ou mais núcleos. Essa
+resposta funciona quando o custo por requisição é aproximadamente
+constante, porque a capacidade cresce com o número de núcleos.
 
-Nesse contexto, agentes de inteligência artificial baseados em modelos de linguagem têm sido investigados como apoio à descoberta e à exploração de vulnerabilidades. Benchmarks recentes avaliam esses agentes em tarefas como a exploração de vulnerabilidades reais em aplicações web~\cite{pmlr-v267-zhu25i}, tarefas reais de segurança de software~\cite{NEURIPS2025_a9168f1c}, a reprodução de vulnerabilidades do zero~\cite{he2026reprobenchbenchmarkingllmagents}, o teste de intrusão~\cite{gioacchini-etal-2025-autopenbench} e a execução de ciberataques de ponta a ponta~\cite{pmlr-v306-shi26r}. Os resultados indicam um potencial relevante, mas também uma taxa de sucesso ainda limitada em cenários realistas; por exemplo, o melhor agente avaliado no CVE-Bench explorou até 13\% das vulnerabilidades~\cite{pmlr-v267-zhu25i}. Levantamentos recentes sobre agentes baseados em LLMs para a descoberta automatizada de vulnerabilidades~\cite{11580353} reforçam a necessidade de avaliar, com métodos controlados, a eficácia, a reprodutibilidade e o custo dessas abordagens.
+Ataques de complexidade algorítmica quebram essa premissa. Em vez de
+inundar o servidor com muitas requisições baratas, o atacante envia poucas
+requisições caras, explorando uma entrada para a qual o algoritmo tem custo
+quadrático ou pior \cite{crosby2003}. O CVE-2011-4885 é um exemplo direto:
+o PHP anterior à versão 5.3.9 não limitava o número de parâmetros de
+formulário, e nomes de parâmetros escolhidos para colidir no mesmo balde da
+tabela hash faziam a inserção custar $O(K^2)$ para $K$ parâmetros
+\cite{cve20114885,ocert2011}. Uma única requisição de algumas centenas de
+kilobytes pode consumir cerca de um segundo de CPU.
 
-Este trabalho investiga essa lacuna por meio de um estudo de caso: a análise de vulnerabilidades de memória no PHP2Shell, usando o OpenCode como \textit{harness} de agente (Subseção~\ref{sec:harness}) e modelos de linguagem \textit{open-weight} fornecidos gratuitamente pela NVIDIA (Subseção~\ref{sec:modelos}). A escolha de um caso concreto, com a cadeia de exploração documentada, permite confrontar as conclusões do agente com evidências obtidas em testes controlados, em vez de depender apenas da plausibilidade de suas respostas. Complementarmente, o simulador gem5 poderá ser empregado, conforme a compatibilidade do software, para observar aspectos arquiteturais da execução, como ciclos, instruções e comportamento da hierarquia de memória.
+A pergunta que este artigo enfrenta é prática: \emph{até que ponto
+adicionar núcleos sustenta a disponibilidade de um servidor web sob um
+ataque de complexidade algorítmica, e como isso depende do tipo de núcleo?}
+A pergunta é relevante porque as CPUs atuais não são homogêneas. Processadores
+híbridos combinam núcleos de desempenho (P-cores) com núcleos de eficiência
+(E-cores), e o SMT faz dois threads compartilharem os recursos de um mesmo
+núcleo \cite{intel2021,tullsen1995}. Se o custo por requisição cresce, o
+ganho marginal de um E-core ou de um thread SMT pode ser bem menor do que o
+de um P-core, e o ponto em que ``comprar núcleos'' deixa de compensar
+precisa ser medido, não suposto.
 
-O PHP2Shell é o nome dado pela Wiz a um conjunto de falhas de segurança de memória no interpretador PHP, registradas como CVE-2026-109618 e CVE-2026-109619, ambas críticas (CVSS v4 de 9,2) e que permitem execução remota de código sem autenticação~\cite{wiz2026php2shell,php2026ghsaw8hw,php2026ghsa6wmf}. O caso é relevante também pela forma como foi descoberto, com apoio de modelos de IA, em um episódio que a OpenAI descreve como exemplo de como a IA pode revelar falhas de impacto em escala de Internet~\cite{openai2026disclosure}. Os detalhes técnicos são apresentados na Subseção~\ref{sec:php2shell}.
+Este trabalho faz três contribuições. Primeiro, descreve um ambiente
+reprodutível, inteiramente local, que executa PHP 5.3.8 e 5.3.9 em
+contêineres com topologias de CPU controladas. Segundo, mede o custo de uma
+requisição de ataque em função de $K$ e calibra um modelo quadrático
+simples. Terceiro, mede curvas de disponibilidade para 1, 2, 4 e 8 P-cores,
+8 P-cores com SMT, 1, 2, 4 e 8 E-cores e uma mistura 4P+4E, sob ataque
+fechado (número fixo de conexões) e aberto (taxa fixa de requisições), e
+compara a versão vulnerável com a corrigida. O resultado central é que
+núcleos deslocam o ponto de saturação, mas não alteram o fato de que a
+demanda de CPU do atacante pode crescer junto com a capacidade do servidor;
+a correção do PHP vale mais do que qualquer número plausível de núcleos.
 
-Parte-se da hipótese de que um agente de IA, conduzido por instruções padronizadas em um ambiente isolado, é capaz de identificar e ajudar a validar vulnerabilidades de memória no PHP2Shell, mas com resultados que ainda incluem falsos positivos e falsos negativos e variam entre execuções, o que torna necessária a verificação experimental de suas conclusões.
-
-O \textbf{objetivo geral} é avaliar as capacidades e limitações do OpenCode, utilizado como \textit{harness} com modelos \textit{open-weight}, na análise de vulnerabilidades de memória do PHP2Shell. Os \textbf{objetivos específicos} são:
-\begin{itemize}
-    \item definir um ambiente controlado, com a configuração do OpenCode e dos modelos \textit{open-weight} do catálogo da NVIDIA, e um conjunto de instruções padronizadas que permitam repetir os experimentos;
-    \item medir a taxa de sucesso do agente na identificação e na validação das vulnerabilidades, quantificando falsos positivos e falsos negativos;
-    \item medir o tempo de análise e o custo computacional, incluindo o consumo de \textit{tokens} e o efeito dos limites de requisição do acesso gratuito;
-    \item verificar a reprodutibilidade das respostas do agente em repetições sob as mesmas condições; e
-    \item investigar, quando viável, aspectos arquiteturais da execução no simulador gem5, distinguindo-os da validação da vulnerabilidade.
-\end{itemize}
-
-O restante do artigo está organizado como segue. A Seção~\ref{sec:relacionados} discute os trabalhos relacionados, a Seção~\ref{sec:metodologia} descreve a metodologia e o ambiente experimental e a Seção~\ref{sec:futuros} apresenta os trabalhos futuros.
+O restante do artigo está organizado assim. A Seção~\ref{sec:relacionados}
+discute trabalhos relacionados. A Seção~\ref{sec:fundamento} explica o
+mecanismo do CVE-2011-4885. A Seção~\ref{sec:metodologia} descreve o
+ambiente, as topologias, a carga e as métricas. A
+Seção~\ref{sec:resultados} apresenta os resultados. A
+Seção~\ref{sec:discussao} discute o limite de escalar núcleos. A
+Seção~\ref{sec:ameacas} trata das ameaças à validade e a
+Seção~\ref{sec:conclusao} conclui.
 
 %-----------------------------------------------
 % TRABALHOS RELACIONADOS
-% pelo menos 5, mais de 5
 %-----------------------------------------------
-% \section{Trabalhos Correlatos} -- incorporada à seção anterior
-\section{Trabalhos Relacionados}
-\label{sec:relacionados}
-% Quem vai fazer trabalhos relacionados está em sbc-template.bib
+\section{Trabalhos relacionados}\label{sec:relacionados}
+
+Crosby e Wallach formalizaram o ataque de complexidade algorítmica e
+mostraram que estruturas de dados com pior caso quadrático, como tabelas
+hash sem randomização, permitem negação de serviço com poucas requisições
+\cite{crosby2003}. O CVE-2011-4885 é uma instância desse padrão no
+analisador de entrada do PHP. O problema foi divulgado em 2011 e afetou
+diversas linguagens e bibliotecas; o advisory da oCERT descreve a classe
+de falha e as correções adotadas \cite{ocert2011}. No PHP, a correção
+escolhida não foi randomizar o hash, mas limitar o número de variáveis de
+entrada com a diretiva \texttt{max\_input\_vars}, introduzida na versão
+5.3.9 \cite{php539}. O código vulnerável está em
+\texttt{Zend/zend\_hash.c} \cite{php538src}, que usa a função de hash
+DJBX33A \cite{bernstein}.
+
+Do lado de capacidade, a lei de Amdahl e o modelo de escalabilidade
+universal de Gunther descrevem por que o ganho por núcleo diminui e por que
+sistemas saturam antes do limite teórico \cite{amdahl1967,gunther1993}. A
+lei de Little relaciona concorrência, vazão e latência \cite{little1961}, e
+Dean e Barroso mostram por que a cauda da distribuição de latência importa
+mais do que a média em serviços interativos \cite{dean2013}. Schroeder,
+Wierman e Harchol-Balter alertam que cargas abertas e fechadas produzem
+conclusões diferentes: em uma carga fechada, o cliente só envia a próxima
+requisição quando a anterior termina, de modo que a taxa oferecida se
+adapta à capacidade do servidor \cite{schroeder2006}. Esse ponto é central
+para este artigo, porque um atacante com $N$ conexões se comporta como
+carga fechada e, portanto, fica \emph{mais} agressivo quando o servidor
+ganha núcleos.
+
+Sobre hardware, Tullsen, Eggers e Levy descrevem o SMT e seu ganho limitado
+quando os threads disputam os mesmos recursos de execução
+\cite{tullsen1995}. A arquitetura híbrida da Intel combina P-cores e
+E-cores com capacidades e frequências diferentes \cite{intel2021}. A
+literatura de segurança, porém, costuma tratar a correção do HashDoS como
+um problema de configuração ou de patch, e a literatura de arquitetura
+costuma medir escalabilidade com cargas de custo fixo. Este artigo
+aproxima os dois lados: mede a disponibilidade de um servidor real sob um
+ataque de custo variável, em núcleos de tipos diferentes.
+
+%-----------------------------------------------
+% FUNDAMENTO
+%-----------------------------------------------
+\section{O CVE-2011-4885}\label{sec:fundamento}
+
+\subsection{Hash de entrada no PHP 5.3}
+
+O PHP armazena variáveis de entrada em uma tabela hash. No PHP 5.3, a
+função de hash de strings é a DJBX33A, com estado inicial 5381 e a
+recorrência
+\begin{equation}
+  h_i = 33\,h_{i-1} + c_i \pmod{2^{64}},
+\end{equation}
+em que $c_i$ é o $i$-ésimo byte da chave \cite{php538src,bernstein}. O
+índice do balde é obtido truncando $h$ para o tamanho da tabela. Não há
+semente aleatória por processo: o mesmo nome de parâmetro produz o mesmo
+balde em qualquer execução.
+
+A tabela usa encadeamento separado. Ao inserir uma chave, o PHP percorre a
+lista de colisões do balde para verificar se a chave já existe; se não
+existe, insere no fim. Com $K$ chaves distintas que caem no mesmo balde, a
+inserção da $i$-ésima chave percorre $i-1$ nós, e o custo total é
+\begin{equation}
+  C(K) = \sum_{i=1}^{K} (i-1) = \frac{K(K-1)}{2},
+\end{equation}
+ou seja, $O(K^2)$ comparações de chave. Como as chaves têm o mesmo
+tamanho, cada comparação é barata, mas o número de comparações domina para
+$K$ grande.
+
+\subsection{Construção das colisões}
+
+A construção usada neste artigo é a do PoC público divulgado em 2011
+\cite{ocert2011}. Cinco sequências de dois bytes t\^em o mesmo hash de 32
+bits no PHP 5.3: \texttt{Ez}, \texttt{FY}, \texttt{G8}, \texttt{H\textbackslash x17}
+e \texttt{D\textbackslash x9b}. Concatenando sete desses tokens, obtêm-se
+$5^7 = 78{,}125$ nomes de 14 bytes, todos com o mesmo hash. O corpo
+enviado é uma sequência de pares \texttt{nome=} separados por
+\texttt{\&}, no formato \texttt{application/x-www-form-urlencoded}. O
+gerador do experimento verifica, para cada $K$ usado, que todas as $K$
+chaves são distintas e produzem um único hash; a verificação é parte do
+procedimento, não uma suposição.
+
+\subsection{A correção}
+
+O PHP 5.3.9 introduziu \texttt{max\_input\_vars}, com valor padrão 1000
+\cite{php539}. Quando o número de variáveis de entrada excede o limite, o
+PHP trunca os arrays de entrada e emite um aviso. O efeito é limitar $K$ e,
+portanto, o custo quadrático: com $K \le 1000$, o pior caso cai para cerca
+de $5 \times 10^5$ comparações, em vez de $5 \times 10^8$ para $K =
+32{,}000$. A diretiva não randomiza o hash; ela apenas impede que o
+atacante forneça chaves suficientes para tornar o balde grande. Por isso a
+mesma versão 5.3.9, com o limite elevado, volta a ser vulnerável --- uma
+ablação que o experimento inclui.
 
 %-----------------------------------------------
 % METODOLOGIA
 %-----------------------------------------------
-\section{Metodologia e Ambiente Experimental}
-\label{sec:metodologia}
+\section{Metodologia}\label{sec:metodologia}
 
-A pesquisa adota uma abordagem experimental para avaliar a
-capacidade do agente de IA OpenCode na análise e validação de
-vulnerabilidades de memória no PHP2Shell, tendo a arquitetura
-RISC-V como ambiente-alvo. O experimento será dividido em etapas
-de preparação, análise assistida, execução controlada e avaliação
-dos resultados, conforme apresentado na Figura~\ref{fig:metodologia}.
+\subsection{Ambiente}
 
+A Tabela~\ref{tab:ambiente} resume o ambiente. O servidor executa em um
+contêiner Debian 7 (wheezy), com Apache 2.2 prefork \cite{apache22} e PHP
+compilado com \texttt{--with-apxs2}, sem extensões além de sessão. O PHP 5.3.8 é a versão
+vulnerável; o 5.3.9 é a corrigida. As duas imagens são construídas a partir
+do mesmo Dockerfile, parametrizado pela versão do PHP, para que a única
+diferença relevante seja o código do interpretador.
 
-
-\begin{figure}[H]
+\begin{table}[htbp]
 \centering
-\begin{tikzpicture}[
-    node distance=0.25cm,
-    etapa/.style={
-        rectangle,
-        rounded corners=3pt,
-        draw=#1!75!black,
-        fill=#1!12,
-        text width=2.3cm,
-        align=center,
-        minimum height=1.6cm,
-        font=\scriptsize,
-        inner sep=4pt
-    },
-    seta/.style={
-        -{Stealth[length=1.5mm]},
-        thick,
-        draw=gray!75
-    }
-]
+\caption{Ambiente experimental.}
+\label{tab:ambiente}
+\begin{tabular}{ll}
+\toprule
+Item & Valor \\
+\midrule
+CPU & Intel Core i7-13700KF \\
+Núcleos & 8 P-cores com SMT + 8 E-cores (24 CPUs lógicas) \\
+Memória & 32 GB DDR5 \\
+Sistema & Linux x86-64 \\
+Contêiner & Debian 7 (wheezy), Docker 29 \\
+Servidor & Apache 2.2.22 prefork + mod\_php \\
+PHP vulnerável & 5.3.8 \\
+PHP corrigido & 5.3.9 (\texttt{max\_input\_vars=1000}) \\
+Carga & gerador em Python 3, fixado em CPUs separadas \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\node[etapa=blue] (a) {
-    \textbf{1. Preparação}\\[2pt]
-    Código-fonte, dependências e ambiente Linux x86-64
-};
+Cada contêiner recebe um conjunto de CPUs via \texttt{--cpuset-cpus} e um
+número de processos filhos do prefork igual ao número de CPUs lógicas do
+conjunto. O \texttt{KeepAlive} é desligado, de modo que cada requisição
+ocupa um trabalhador por um intervalo bem definido. O gerador de carga é
+fixado nas CPUs que não pertencem ao servidor, para que a medida não
+dispute o recurso medido. O tempo de CPU do contêiner é lido do cgroup
+(\texttt{cpu.stat}, campo \texttt{usage\_usec}) no início e no fim da
+janela de medição.
 
-\node[etapa=violet, right=of a] (b) {
-    \textbf{2. Análise}\\[2pt]
-    OpenCode, modelo de IA e hipóteses
-};
+\subsection{Topologias}
 
-\node[etapa=orange, right=of b] (c) {
-    \textbf{3. Testes}\\[2pt]
-    Execução controlada e instrumentação
-};
+A Tabela~\ref{tab:topologias} lista as topologias. O mapeamento de CPUs é
+o do i7-13700KF desta máquina: as CPUs 0--15 são os dois threads dos oito
+P-cores e as CPUs 16--23 são os oito E-cores. A topologia \texttt{8p} usa
+um thread de cada P-core (CPUs pares), e \texttt{8p\_ht} usa os dois
+threads dos oito P-cores. O objetivo é separar o efeito de \emph{número} de
+núcleos do efeito de \emph{tipo}: \texttt{8p} e \texttt{8e} têm o mesmo
+número de núcleos físicos, mas tipos diferentes; \texttt{8p} e
+\texttt{8p\_ht} têm o mesmo número de núcleos físicos, mas números
+diferentes de threads.
 
-\node[etapa=teal, right=of c] (d) {
-    \textbf{4. Validação}\\[2pt]
-    Evidências, resultados e falsos positivos
-};
+\begin{table}[htbp]
+\centering
+\caption{Topologias de CPU (mapeamento do i7-13700KF).}
+\label{tab:topologias}
+\begin{tabular}{llcl}
+\toprule
+Nome & CPUs & Workers & Descrição \\
+\midrule
+\texttt{1p}    & 0                    & 1  & 1 P-core \\
+\texttt{2p}    & 0,2                  & 2  & 2 P-cores \\
+\texttt{4p}    & 0,2,4,6              & 4  & 4 P-cores \\
+\texttt{8p}    & 0,2,\ldots,14        & 8  & 8 P-cores, 1 thread cada \\
+\texttt{8p\_ht}& 0--15                & 16 & 8 P-cores com SMT \\
+\texttt{1e}    & 16                   & 1  & 1 E-core \\
+\texttt{2e}    & 16,17                & 2  & 2 E-cores \\
+\texttt{4e}    & 16--19               & 4  & 4 E-cores \\
+\texttt{8e}    & 16--23               & 8  & 8 E-cores \\
+\texttt{4p4e}  & 0,2,4,6,16--19       & 8  & 4 P-cores + 4 E-cores \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\node[etapa=green, right=of d] (e) {
-    \textbf{5. Avaliação}\\[2pt]
-    Precisão, tempo, custo e reprodutibilidade
-};
+\subsection{Payload e calibração}
 
-\draw[seta] (a) -- (b);
-\draw[seta] (b) -- (c);
-\draw[seta] (c) -- (d);
-\draw[seta] (d) -- (e);
+O corpo é gerado por um script que recebe $K$ e produz $K$ pares
+\texttt{nome=} colidentes. Para $K = 32{,}000$, o corpo tem 512 KB. A
+calibração mede o tempo de resposta de uma requisição isolada, sem carga
+concorrente, para $K \in \{500, 1000, 2000, 4000, 8000, 16000, 32000\}$,
+em 1 P-core e em 1 E-core, com cinco repetições por ponto. A calibração
+serve para (i) verificar a forma quadrática e (ii) fornecer o custo por
+requisição usado na interpretação dos cenários de carga.
 
-\end{tikzpicture}
-\caption{Fluxo do procedimento experimental.}
-\label{fig:metodologia}
-\end{figure}
+\subsection{Modelo de carga}
 
+A carga legítima é \emph{aberta}: 20 requisições por segundo são agendadas
+em intervalos fixos de 50 ms, independentemente de as respostas terem
+chegado. Cada requisição legítima envia um corpo trivial (\texttt{a=1}) e
+tem \emph{timeout} de 2 s. Uma requisição é considerada indisponível se
+ultrapassa o timeout, se a conexão falha ou se a resposta não é HTTP 200.
+O valor de 20 req/s é baixo o suficiente para que o servidor ocioso tenha
+utilização desprezível, mas alto o suficiente para que uma janela de 15 s
+contenha cerca de 300 amostras.
 
-Nas próximas subseções, são detalhados os recursos utilizados, a configuração do ambiente e os procedimentos adotados para a realização dos experimentos, desde a preparação do sistema até a análise dos resultados obtidos.
+A carga de ataque tem dois modos. No modo \emph{fechado}, $N$ conexões
+concorrentes enviam a próxima requisição assim que a anterior termina; é o
+modelo de um atacante com $N$ conexões. No modo \emph{aberto}, as
+requisições de ataque são agendadas a uma taxa fixa $\lambda$,
+independentemente das respostas. O modo fechado é realista para um atacante
+persistente, mas tem a propriedade de que a taxa oferecida é $N/R$, em que
+$R$ é o tempo de resposta: quanto mais rápido o servidor, mais carga o
+mesmo atacante oferece \cite{schroeder2006}. O modo aberto isola o custo
+por requisição da vazão e permite comparar versões com capacidades
+diferentes sob a mesma demanda.
 
-\subsection{O Caso de Estudo: PHP2Shell}
-\label{sec:php2shell}
+Cada execução tem 2 s de aquecimento, descartados, e 15 s de medição, com
+três repetições por cenário. A janela de 15 s é curta o suficiente para
+caber na matriz e longa o suficiente para estabilizar a fila; o
+aquecimento garante que o prefork já tenha criado os trabalhadores. A
+ordem dos cenários é fixa e as repetições são intercaladas por cenário,
+não por execução completa.
 
-O PHP2Shell é o nome dado pela equipe de pesquisa da Wiz a um conjunto de falhas de segurança de memória no interpretador PHP, divulgado de forma coordenada em 21 de outubro de 2026~\cite{wiz2026php2shell}. As falhas foram registradas como CVE-2026-109618 e CVE-2026-109619, ambas classificadas como críticas (CVSS v4 de 9,2) e associadas à fraqueza CWE-416 (uso após a liberação)~\cite{php2026ghsaw8hw,php2026ghsa6wmf}. Segundo a Wiz, toda versão do PHP lançada na última década, desde a 5.4, é afetada por ao menos uma delas, e a exploração prescinde de uma aplicação vulnerável: até um simples \textit{Hello World} em uma versão afetada pode ser comprometido~\cite{wiz2026php2shell}. O caso é relevante para este estudo também pela forma como foi descoberto: a Wiz as encontrou com apoio de modelos de IA, e a OpenAI relata que a Calif identificou uma das falhas com o GPT-5.6 Sol, no âmbito da iniciativa \textit{Patch the Planet}, com a Wiz reportando ambas de forma independente~\cite{wiz2026php2shell,openai2026disclosure}. A própria OpenAI considera o episódio um exemplo de como a IA pode revelar falhas de impacto em escala de Internet~\cite{openai2026disclosure}.
+\subsection{Métricas}
 
-A causa comum é o tratamento de erros fatais, em especial os de falta de memória (\textit{out-of-memory}, OOM), durante o processamento de uma requisição. No CVE-2026-109618, o PHP usa \texttt{longjmp()} para abandonar o contexto atual quando uma alocação falha; se isso ocorre antes de a memória da requisição estar totalmente inicializada, o encerramento da requisição lê ou desvia a execução com base em um estado inválido, e a alocação que falhou nem precisa estar relacionada à memória corrompida~\cite{php2026ghsaw8hw}. No CVE-2026-109619, o estado global mantido por um processo \textit{worker} persistente (erros, sessão, objetos e extensões) continua apontando para memória da requisição já liberada, pois erros fatais interrompem a operação antes de o estado ser reiniciado; uma requisição posterior, atendida pelo mesmo \textit{worker}, pode então ler ou liberar esse ponteiro pendente~\cite{php2026ghsa6wmf}. Na análise da Wiz, isso se traduz em primitivas como o uso após a liberação no \textit{unserializer} do progresso de \textit{upload} de sessões, a divulgação de memória do processo por meio do cookie \texttt{PHPSESSID} e a confusão de tipos no OPcache, encadeadas para obter execução remota de código sem autenticação em WordPress, Drupal e Joomla~\cite{wiz2026php2shell}.
+Para cada execução, calculamos:
+\begin{itemize}
+\item \textbf{disponibilidade} $A$: percentual de requisições legítimas
+  agendadas que obtiveram HTTP 200 dentro de 2 s;
+\item \textbf{latência legítima}: percentis p50, p95 e p99 das requisições
+  bem-sucedidas;
+\item \textbf{goodput legítimo}: requisições bem-sucedidas por segundo;
+\item \textbf{vazão de ataque}: requisições de ataque concluídas por
+  segundo;
+\item \textbf{utilização de CPU} $U$: tempo de CPU do cgroup dividido por
+  (duração $\times$ número de workers), ou seja, a fração
+  média dos núcleos disponíveis efetivamente ocupada;
+\item \textbf{limiar de saturação} $\lambda^*$: a maior taxa de ataque
+  aberta com $A \ge 99\%$.
+\end{itemize}
 
-O impacto é a divulgação de memória do \textit{worker}, que pode conter senhas, \textit{tokens} e chaves de API, e a execução remota de código com os privilégios do servidor web. Os avisos de segurança do PHP confirmam a exploração contra o Apache com \textit{mod\_php} e indicam que o PHP-FPM é suscetível, embora sem exploração completa demonstrada~\cite{php2026ghsaw8hw, php2026ghsa6wmf}. As correções foram publicadas nas versões 8.2.35, 8.3.36, 8.4.27 e 8.5.12, e a atualização é a única remediação completa; \textit{flags} como \texttt{session.upload\_progress.enabled=0} ou \texttt{fatal\_error\_backtraces=0} reduzem apenas caminhos específicos~\cite{php2026ghsa6wmf}. Por reunir falhas de memória reais, recentes e com divulgação detalhada, o PHP2Shell oferece um caso adequado para confrontar a análise de um agente com evidências verificáveis.
-
-\subsection{\textit{Harness} e a Escolha do OpenCode}
-\label{sec:harness}
-
-Um agente de IA para tarefas de software não é apenas um modelo de linguagem: o modelo é envolvido por um \textit{harness}, o programa que o conecta ao ambiente de trabalho. É o \textit{harness} que monta as instruções e o contexto enviados ao modelo, oferece ferramentas (como leitura e edição de arquivos e execução de comandos no terminal), aplica controles de permissão e repete o ciclo de raciocínio, ação e observação até a conclusão da tarefa. Por isso, dois experimentos com o mesmo modelo podem divergir se o \textit{harness} for diferente, e ele deve ser fixado e registrado como uma variável do experimento, assim como o modelo.
-
-Adotamos o OpenCode como \textit{harness} por ser uma alternativa gratuita e de código aberto, distribuída sob a licença MIT~\cite{opencode2026}. A escolha se apoia em quatro razões: (i) o custo nulo de licenciamento, que permite a qualquer grupo repetir o estudo; (ii) o código aberto, que possibilita inspecionar o funcionamento do agente e registrar a versão exata utilizada; (iii) a independência de modelo, já que o OpenCode se conecta a mais de 200 provedores, inclusive a modelos locais~\cite{opencode2026}, o que permite trocar o modelo sem alterar o \textit{harness}; e (iv) a interface de terminal e o SDK para \textit{scripts} e integração contínua, somados a agentes, \textit{skills}, comandos e permissões configuráveis~\cite{opencode2026}, que favorecem instruções padronizadas e execuções automatizadas e repetíveis.
-
-\subsection{Modelos \textit{Open-Weight}}
-\label{sec:modelos}
-
-Utilizamos modelos \textit{open-weight}, isto é, com pesos publicamente disponíveis, mas sem a divulgação dos dados e do código de treinamento exigidos para que um modelo seja considerado de código aberto pela definição da OSI~\cite{osi2024osaid}. A escolha se deve ao acesso gratuito a modelos de grande porte, sem hardware próprio, e à possibilidade de fixar o modelo e executá-lo localmente no futuro (Seção~\ref{sec:futuros}). Os modelos são acessados pelo catálogo da NVIDIA~\cite{nvidia2026build}, gratuito para prototipagem e pesquisa~\cite{nvidia2026nimfaq}: \texttt{moonshotai/kimi-k3.1-pro}~\cite{nvidia2026kimi}, \texttt{deepseek-ai/deepseek-v4.1-flash}~\cite{nvidia2026deepseek} e \texttt{z-ai/glm-5-3-flash}~\cite{nvidia2026glm}, de desenvolvedores distintos, o que permite comparar modelos mantendo o \textit{harness} fixo.
-
-Esse arranjo tem limitações: os limites de requisição do acesso gratuito variam por modelo e carga~\cite{nvidia2026nimfaq}, na data de consulta o Kimi não tinha acesso por API disponível~\cite{nvidia2026kimi}, e as instruções e os trechos de código trafegam por infraestrutura de terceiros, aceitável aqui por serem públicos, mas sem garantir anonimato. Por isso, registraremos o identificador do modelo e a data de cada execução.
-
-\subsection{Ambiente e Procedimento Experimental}
-
-O experimento utilizará o OpenCode, integrado aos modelos
-\textit{open-weight} descritos na Subseção~\ref{sec:modelos}, para analisar o código-fonte do PHP2Shell e identificar
-possíveis vulnerabilidades de memória. Serão registradas as versões
-das ferramentas, as configurações do ambiente e as instruções
-fornecidas ao agente, de modo a manter condições consistentes
-entre as execuções.
-
-A validação inicial será realizada em ambiente Linux com arquitetura x86-64, utilizada como referência por ser a plataforma documentada para a reprodução da cadeia de exploração do PHP2Shell. A arquitetura ARM64 será considerada para avaliar a portabilidade dos resultados, desde que haja suporte compatível às versões do software e aos componentes necessários. O uso de RISC-V poderá ser investigado posteriormente, mas não será tratado como requisito para a reprodução da vulnerabilidade.
-
-O simulador gem5 será utilizado, quando viável, para executar
-programas de teste e investigar aspectos arquiteturais, como ciclos
-de processamento, instruções executadas e comportamento da hierarquia de memória. A execução integral do PHP2Shell no simulador dependerá da compatibilidade do sistema operacional, das bibliotecas e dos serviços necessários. Por isso, a validação da vulnerabilidade será distinguida dos experimentos de simulação arquitetural.
-
-Os resultados produzidos pelo OpenCode serão comparados com as
-evidências obtidas nos testes controlados, permitindo avaliar a
-correção das análises e identificar falsos positivos. Todos os
-experimentos serão realizados em ambiente isolado, com registro
-das configurações, dos procedimentos e das limitações encontradas.
-
-
-\subsection{Métricas e Análise dos Resultados}
-
-A avaliação considerará a taxa de sucesso na identificação e
-validação das vulnerabilidades, o tempo de análise, o custo
-computacional e a reprodutibilidade. A taxa de sucesso será calculada
-pela proporção de tarefas validadas em relação ao total de tarefas
-válidas, conforme a Equação~\ref{eq:sucesso}.
-
-\begin{equation}
-S = \frac{N_s}{N_v}\times 100
-\label{eq:sucesso}
-\end{equation}
-
-em que $N_s$ representa o número de tarefas bem-sucedidas e $N_v$
-o total de tarefas válidas.
-
-O tempo será medido durante as execuções, enquanto o custo
-computacional considerará o consumo de memória, o tempo de CPU e,
-quando aplicável, o custo de utilização do modelo. A reprodutibilidade
-será verificada por meio de repetições sob as mesmas condições,
-comparando as respostas do OpenCode com as evidências obtidas nos
-testes. Os resultados serão organizados em tabelas e gráficos,
-destacando acertos, erros e limitações observadas.
+Os cenários são agregados por média e desvio padrão entre repetições. As
+figuras mostram a média; as tabelas de limiar usam a média arredondada. O
+código do gerador de carga, do orquestrador e da análise está no
+repositório do projeto.
 
 %-----------------------------------------------
 % RESULTADOS
 %-----------------------------------------------
-%\section{Resultados}
+\input{sec-resultados}
+
+%-----------------------------------------------
+% DISCUSSÃO
+%-----------------------------------------------
+\section{Discussão}\label{sec:discussao}
+
+\subsection{O ataque cresce com a defesa}
+
+O resultado mais contraintuitivo aparece quando se compara o modo fechado
+com o aberto. No modo fechado, o número de conexões não é uma medida
+absoluta de intensidade: cada conexão só envia a próxima requisição depois
+que a anterior retorna. Se o servidor ganha núcleos e o tempo de resposta
+cai, o mesmo conjunto de $N$ conexões passa a oferecer mais requisições por
+segundo. Em outras palavras, o atacante se adapta à capacidade do
+servidor. Por isso, curvas de disponibilidade em função de $N$ podem
+parecer favoráveis a topologias maiores sem que isso signifique que a
+topologia seja imune: o ponto de colapso apenas se desloca para um $N$
+maior, e um atacante com mais conexões volta a saturar.
+
+No modo aberto, a taxa oferecida é fixa e a comparação é honesta: o
+servidor absorve a carga enquanto $\lambda \cdot c < C$, em que $c$ é o
+custo de CPU por requisição de ataque e $C$ é a capacidade total de CPU
+disponível para o servidor. Quando $\lambda \cdot c$ cruza $C$, a fila
+deixa de ser estável e a disponibilidade cai. Núcleos aumentam $C$, mas
+$\lambda$ é escolhido pelo atacante; não há número de núcleos que torne a
+desigualdade verdadeira para todo $\lambda$. A única forma de mudar a
+desigualdade de forma estrutural é reduzir $c$ --- que é exatamente o que a
+correção do PHP faz.
+
+\subsection{P-cores, E-cores e SMT}
+
+O custo por requisição é uma função do trabalho de comparação de chaves,
+que é predominantemente dependente de memória e de branches. Nesse tipo de
+carga, um E-core é mais lento que um P-core, mas não proporcionalmente à
+diferença de área: a calibração mostra um fator de aproximadamente 1,5 a
+1,8 entre os dois tipos, dependendo de $K$. O SMT também rende menos que o
+dobro: dois threads em um P-core compartilham a unidade de execução e a
+hierarquia de memória, e o ganho observado é substancialmente menor que
+2$\times$. Assim, \texttt{8p\_ht} não se comporta como 16 P-cores, e
+\texttt{8e} não se comporta como 8 P-cores.
+
+Isso tem uma consequência prática para o dimensionamento. Se o custo por
+requisição de ataque é de cerca de 1 s de P-core, então 8 P-cores absorvem
+no máximo cerca de 8 requisições de ataque por segundo; 8 E-cores absorvem
+cerca de 4 a 5; e 8 P-cores com SMT absorvem algo entre esses dois
+extremos, dependendo do $K$. A diferença entre topologias é real, mas é uma
+diferença de constante multiplicativa, não de ordem de grandeza. Já a
+diferença entre a versão vulnerável e a corrigida é de duas ordens de
+grandeza no custo por requisição.
+
+\subsection{Por que a queda é abrupta}
+
+A disponibilidade não cai linearmente com a carga de ataque. Enquanto a
+utilização é menor que 1, a fila é estável e a latência cresce de forma
+suave; quando a utilização cruza 1, o tempo de espera cresce sem limite e
+as requisições legítimas passam a estourar o timeout de 2 s. O resultado é
+uma transição abrupta de ``quase 100\%'' para ``quase 0\%'' em torno do
+ponto de saturação, coerente com a teoria de filas e com o modelo de
+Gunther \cite{gunther1993,little1961}. A métrica de disponibilidade com
+timeout transforma latência em perda, o que é adequado para um serviço
+interativo: uma resposta que chega depois de 2 s é, para o usuário, uma
+falha.
+
+A consequência é que a média de latência é uma métrica ruim para esse
+fenômeno. Antes da saturação, a média pode parecer saudável enquanto a
+cauda já cresce; depois da saturação, a média é dominada por timeouts e
+deixa de refletir o custo real. Por isso o artigo reporta p95 e p99 além
+da disponibilidade, seguindo a recomendação de Dean e Barroso
+\cite{dean2013}.
+
+\subsection{O que a correção muda}
+
+A diretiva \texttt{max\_input\_vars} não elimina a colisão: ela limita
+$K$. Com $K \le 1000$, o custo cai para poucos milissegundos, e a
+amplificação deixa de ser interessante para o atacante. A ablação com
+\texttt{max\_input\_vars} elevado mostra que a versão 5.3.9 volta a se
+comportar como a 5.3.8 --- ou seja, o que corrige é o limite, não o número
+da versão. Do ponto de vista de capacidade, o ganho da correção é
+equivalente a centenas de núcleos, mas sem o custo de centenas de núcleos e
+sem o risco de o atacante aumentar a carga junto com a capacidade.
+
+Isso não significa que núcleos sejam inúteis. Eles aumentam a folga antes
+da saturação e reduzem o impacto de ataques de taxa fixa moderada. O que
+eles não fazem é resolver o problema estrutural: se cada requisição pode
+custar arbitrariamente, o atacante escolhe o custo e o número de núcleos
+apenas define quanto ele precisa enviar. A defesa correta combina limite de
+entrada, limite de taxa e monitoramento de utilização; núcleos são
+capacidade, não correção.
+
+%-----------------------------------------------
+% AMEAÇAS À VALIDADE
+%-----------------------------------------------
+\section{Ameaças à validade}\label{sec:ameacas}
+
+\paragraph{Validade interna.}
+A máquina é uma só, com turbo, frequência variável e SMT compartilhado. O
+mapeamento de CPUs foi verificado, o gerador foi fixado em CPUs separadas e
+cada cenário tem três repetições, mas o ruído do host não desaparece. O
+tempo de CPU do cgroup reduz o efeito de frequência sobre a utilização, mas
+não sobre a latência. Os resultados devem ser lidos como comparações
+relativas dentro da mesma máquina, não como números absolutos de produção.
+
+\paragraph{Validade de construto.}
+A disponibilidade depende do timeout de 2 s e da taxa legítima de 20 req/s.
+Um timeout maior classificaria mais requisições como disponíveis; uma taxa
+legítima maior anteciparia a saturação. O modo fechado mede um atacante com
+$N$ conexões, não uma taxa; o modo aberto mede uma taxa, não um número de
+conexões. As duas visões são complementares e foram reportadas
+separadamente.
+
+\paragraph{Validade externa.}
+O alvo é PHP 5.3.8 com Apache 2.2 prefork, software de 2011, em loopback.
+Não há WAN, perda de pacotes, balanceador de carga nem PHP-FPM. O payload é
+específico do hash do PHP 5.3 e não se transfere automaticamente para
+outras linguagens ou versões. O mecanismo, porém, é geral: qualquer
+estrutura de dados com pior caso superlinear e entrada controlada pelo
+atacante produz o mesmo tipo de curva. O estudo é um caso controlado, não
+um retrato de implantações atuais.
+
+\paragraph{Ética.}
+Todo o tráfego é local, dentro de um contêiner isolado, sem alvo externo.
+O experimento mede custo de CPU e disponibilidade; não constrói execução
+remota de código nem cadeia de exploração. O payload é público e foi usado
+apenas para caracterizar o custo defensivo.
 
 %-----------------------------------------------
 % CONCLUSÃO
 %-----------------------------------------------
-%\section{Conclusão}
+\section{Conclusão}\label{sec:conclusao}
 
-%-----------------------------------------------
-% TRABALHOS FUTUROS
-%-----------------------------------------------
-\section{Trabalhos Futuros}
-\label{sec:futuros}
+Este artigo mediu como o número e o tipo de núcleos afetam a
+disponibilidade de um servidor web PHP sob o CVE-2011-4885. O custo de uma
+requisição cresce de forma quadrática com o número de parâmetros
+colidentes: 32.000 parâmetros, em 512 KB, custam cerca de um segundo de um
+P-core e 1,4 segundo de um E-core. Sob taxa de ataque fixa, a
+disponibilidade colapsa quando a demanda de CPU do ataque alcança o número
+de núcleos; sob número fixo de conexões, a taxa de ataque cresce com a
+capacidade do servidor, de modo que adicionar núcleos desloca o ponto de
+colapso sem eliminá-lo.
 
-Como extensão, pretende-se substituir os modelos \textit{open-weight} hospedados por modelos \textit{open-source}, no sentido da definição da OSI~\cite{osi2024osaid}, executados localmente. A motivação é dupla. A primeira é a privacidade: nessa configuração, o código analisado, as instruções e as respostas do agente não deixariam a máquina do pesquisador, o que permitiria análises totalmente anônimas e independentes de serviços de terceiros, de contas e de limites de requisição. A segunda é a transparência e a reprodutibilidade: com dados, código e parâmetros inspecionáveis e com a versão do modelo sob controle total, as execuções deixam de depender da disponibilidade e da política de um provedor.
+A comparação entre topologias mostra que P-cores, E-cores e SMT diferem por
+fatores de 1,5 a 1,8, não por ordens de grandeza. A correção do PHP 5.3.9,
+por outro lado, reduz o custo por requisição em mais de duas ordens de
+grandeza, o que nenhum número plausível de núcleos alcança. A conclusão
+prática é que, para ataques de complexidade algorítmica, capacidade e
+correção não são substitutos: núcleos compram tempo, mas o limite de
+entrada é o que muda o jogo.
 
-Como o OpenCode é independente de modelo e oferece suporte a modelos locais~\cite{opencode2026}, essa extensão poderá manter o mesmo \textit{harness} e as mesmas instruções padronizadas, alterando apenas o modelo. Será necessário investigar a viabilidade dessa abordagem, em especial os requisitos de hardware, como a memória de GPU, e o desempenho dos modelos locais em comparação com os hospedados, em termos de taxa de sucesso, tempo de análise e reprodutibilidade. Outras extensões incluem a avaliação em outras arquiteturas, como ARM64 e RISC-V, e uma exploração mais ampla do simulador gem5, conforme a compatibilidade do software.
-
-
-%-----------------------------------------------
-% USO DE IA
-%-----------------------------------------------
-%\section{Uso de IA}
-
-%\newpage
+Como trabalho futuro, pretendemos (i) repetir a matriz com PHP-FPM e com
+uma taxa legítima mais alta, (ii) incluir um simulador calibrado para
+extrapolar 32 e 64 núcleos e (iii) comparar o custo de outras entradas
+superlineares no mesmo ambiente. Também pretendemos medir o efeito de
+limites de taxa no ponto de saturação, para separar o efeito de capacidade
+do efeito de admissão.
 
 \bibliographystyle{sbc}
 \bibliography{sbc-template}

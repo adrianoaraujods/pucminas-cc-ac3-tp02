@@ -1,0 +1,56 @@
+\section{Resultados}\label{sec:resultados}
+
+\subsection{Custo de uma requisição}\label{sec:custo}
+
+A Tabela~\ref{tab:calibracao} mostra o tempo de resposta de uma requisição
+isolada, sem carga concorrente, em 1 P-core e em 1 E-core, com cinco
+repetições por ponto. A Figura~\ref{fig:custo} repete os mesmos dados em
+escala log-log.
+
+\begin{table}[htbp]
+\centering
+\caption{Custo de uma requisição isolada (média $\pm$ desvio, $n=5$).}
+\label{tab:calibracao}
+\begin{tabular}{rrrr}
+\toprule
+$K$ & 1 P-core (ms) & 1 E-core (ms) & E/P \\
+\midrule
+500   & $0{,}93 \pm 0{,}20$   & $1{,}58 \pm 0{,}26$   & 1{,}71 \\
+1.000 & $1{,}87 \pm 0{,}04$   & $3{,}17 \pm 0{,}06$   & 1{,}69 \\
+2.000 & $6{,}11 \pm 0{,}27$   & $10{,}41 \pm 0{,}06$  & 1{,}70 \\
+4.000 & $21{,}29 \pm 3{,}08$  & $35{,}88 \pm 0{,}16$  & 1{,}68 \\
+8.000 & $79{,}37 \pm 9{,}10$  & $137{,}20 \pm 1{,}19$ & 1{,}73 \\
+16.000 & $272{,}20 \pm 4{,}49$ & $494{,}83 \pm 1{,}69$ & 1{,}82 \\
+32.000 & $923{,}37 \pm 5{,}73$ & $1.402{,}14 \pm 2{,}40$ & 1{,}52 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/fig1_custo_vs_k.pdf}
+\caption{Custo de uma requisição isolada em função do número de parâmetros
+colidentes $K$, em 1 P-core e em 1 E-core (escala log-log).}
+\label{fig:custo}
+\end{figure}
+
+O crescimento é claramente quadrático: dobrar $K$ de 4.000 para 8.000
+multiplica o custo por 3,7 no P-core e por 3,8 no E-core; de 8.000 para
+16.000, por 3,4 e 3,6. Um ajuste de mínimos quadrados de
+$C(K) = aK^2 + bK$ produz, para o P-core,
+$a = 7{,}73 \times 10^{-7}$ ms/$K^2$ e $b = 4{,}16 \times 10^{-3}$ ms/$K$,
+com $R^2 = 0{,}9998$; para o E-core,
+$a = 9{,}78 \times 10^{-7}$ ms/$K^2$ e $b = 1{,}28 \times 10^{-2}$ ms/$K$,
+com $R^2 = 0{,}9976$. O termo quadrático domina a partir de $K \approx
+2.000$; o termo linear corresponde ao custo de varrer o corpo e ao
+tratamento de cada par.
+
+O E-core é consistentemente mais lento, mas por um fator modesto: a razão
+E/P fica entre 1,5 e 1,8 na faixa medida. A diferença entre os
+coeficientes quadráticos é ainda menor (1,27), o que sugere que a
+eficiência por ciclo do E-core nesta carga é próxima da do P-core e que
+parte da diferença vem da frequência. Para o argumento deste artigo, o
+ponto importante é a ordem de grandeza: uma única requisição de 512 KB
+($K = 32.000$) consome cerca de 0,92 s de um P-core e 1,40 s de um E-core,
+enquanto uma requisição legítima custa cerca de 0,3 ms. A amplificação é
+de aproximadamente três mil vezes em tempo de CPU por requisição.

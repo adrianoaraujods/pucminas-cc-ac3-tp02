@@ -1,8 +1,0 @@
-{
- "model": "nvidia/z-ai/glm-5.3-flash",
- "opencode": "opencode v2.4.3",
- "date": "2026-12-02T10:48:07-03:00",
- "ok": false,
- "error": "timeout",
- "seconds": 120.1
-}

@@ -1,8 +1,0 @@
-{
-  "models": [
-    {"id": "nvidia/nvidia/nemotron-3-ultra-550b-a55b", "short": "nemotron-ultra"},
-    {"id": "opencode/deepseek-v4.1-flash-free",        "short": "deepseek-flash"},
-    {"id": "nvidia/z-ai/glm-5.3-flash",                "short": "glm-flash"},
-    {"id": "nvidia/moonshotai/kimi-k3.1-pro",          "short": "kimi-pro"}
-  ]
-}

@@ -1,194 +1,117 @@
-@InProceedings{pmlr-v267-zhu25i,
-  title = 	 {{CVE}-Bench: A Benchmark for {AI} Agents’ Ability to Exploit Real-World Web Application Vulnerabilities},
-  author =       {Zhu, Yuxuan and Kellermann, Antony and Bowman, Dylan and Li, Philip and Gupta, Akul and Danda, Adarsh and Fang, Richard and Jensen, Conner and Ihli, Eric and Benn, Jason and Geronimo, Jet and Dhir, Avi and Rao, Sudhit and Yu, Kaicheng and Stone, Twm and Kang, Daniel},
-  booktitle = 	 {Proceedings of the 42nd International Conference on Machine Learning},
-  pages = 	 {79850--79867},
-  year = 	 {2025},
-  editor = 	 {Singh, Aarti and Fazel, Maryam and Hsu, Daniel and Lacoste-Julien, Simon and Berkenkamp, Felix and Maharaj, Tegan and Wagstaff, Kiri and Zhu, Jerry},
-  volume = 	 {267},
-  series = 	 {Proceedings of Machine Learning Research},
-  month = 	 {13--19 Jul},
-  publisher =    {PMLR},
-  pdf = 	 {https://raw.githubusercontent.com/mlresearch/v267/main/assets/zhu25i/zhu25i.pdf},
-  url = 	 {https://proceedings.mlr.press/v267/zhu25i.html},
-  abstract = 	 {Large language model (LLM) agents are increasingly capable of autonomously conducting cyberattacks, posing significant threats to existing applications. This growing risk highlights the urgent need for a real-world benchmark to evaluate the ability of LLM agents to exploit web application vulnerabilities. However, existing benchmarks fall short as they are limited to abstracted Capture-the-Flag competitions or lack comprehensive coverage. Building a benchmark for real-world vulnerabilities involves both specialized expertise to reproduce exploits and a systematic approach to evaluating unpredictable attacks. To address this challenge, we introduce CVE-Bench, a real-world cybersecurity benchmark based on critical-severity Common Vulnerabilities and Exposures. In CVE-Bench, we design a sandbox framework that enables LLM agents to exploit vulnerable web applications in scenarios that mimic real-world conditions, while also providing effective evaluation of their exploits. Our experiments show that the state-of-the-art agent framework can exploit up to 13% of the vulnerabilities.}
+@misc{cve20114885,
+  author       = {{NIST}},
+  title        = {{CVE-2011-4885}: PHP before 5.3.9 does not restrict the number of form parameters},
+  year         = {2011},
+  howpublished = {\url{https://nvd.nist.gov/vuln/detail/CVE-2011-4885}},
+  note         = {Acesso em dez. 2026}
 }
 
-@inproceedings{NEURIPS2025_a9168f1c,
- author = {Lee, Hwiwon and Zhang, Ziqi and Lu, Hanxiao and ZHANG, LINGMING},
- booktitle = {Advances in Neural Information Processing Systems},
- doi = {10.52202/085713-3878},
- editor = {D. Belgrave and C. Zhang and H. Lin and R. Pascanu and P. Koniusz and M. Ghassemi and N. Chen},
- pages = {116342--116378},
- publisher = {Curran Associates, Inc.},
- title = {SEC-bench: Automated Benchmarking of LLM Agents on Real-World Software Security Tasks},
- url = {https://proceedings.neurips.cc/paper_files/paper/2025/file/a9168f1c54e5147027f1e8cf83e1a775-Paper-Conference.pdf},
- volume = {38, Main Conference},
- year = {2025}
+@inproceedings{crosby2003,
+  author    = {Crosby, Scott A. and Wallach, Dan S.},
+  title     = {Denial of Service via Algorithmic Complexity Attacks},
+  booktitle = {Proceedings of the 12th USENIX Security Symposium},
+  year      = {2003},
+  pages     = {29--44}
 }
 
-@inproceedings{gioacchini-etal-2025-autopenbench,
-    title = "{A}uto{P}en{B}ench: A Vulnerability Testing Benchmark for Generative Agents",
-    author = "Gioacchini, Luca  and
-      Delsanto, Alexander  and
-      Drago, Idilio  and
-      Mellia, Marco  and
-      Siracusano, Giuseppe  and
-      Bifulco, Roberto",
-    editor = "Potdar, Saloni  and
-      Rojas-Barahona, Lina  and
-      Montella, Sebastien",
-    booktitle = "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing: Industry Track",
-    month = nov,
-    year = "2025",
-    address = "Suzhou (China)",
-    publisher = "Association for Computational Linguistics",
-    url = "https://aclanthology.org/2025.emnlp-industry.114/",
-    doi = "10.18653/v1/2025.emnlp-industry.114",
-    pages = "1615--1624",
-    ISBN = "979-8-89176-333-3",
-    abstract = "LLM agents show promise for vulnerability testing. We however lack benchmarks to evaluate and compare solutions. AutoPenBench covers this need offering an open benchmark for the evaluation of vulnerability testing agents. It includes 33 tasks, ranging from introductory exercises to actual vulnerable systems. It supports MCP, enabling the comparison of agent capabilities. We introduce milestones per task, allowing the comparison of intermediate steps where agents struggle. To illustrate the use of AutoPenBench we evaluate autonomous and human-assisted agent architectures. The former achieves 21{\%} success rates, insufficient for production, while human-assisted agents reach 64{\%} success, indicating a viable industrial path. AutoPenBench is offered as open source and enables fair comparison of agents."
+@misc{ocert2011,
+  author       = {{oCERT}},
+  title        = {{oCERT-2011-003}: Denial of Service through hash table multi-collisions},
+  year         = {2011},
+  howpublished = {\url{http://www.ocert.org/advisories/ocert-2011-003.html}},
+  note         = {Acesso em dez. 2026}
 }
 
-@InProceedings{pmlr-v306-shi26r,
-  title = 	 {{C}yber{G}ym-{E}2{E}: Scalable Real-World Benchmark for {AI} Agents’ End-to-End Cybersecurity Capabilities},
-  author =       {Shi, Tianneng and Rheem, Robin and Jiang, Dongwei and Wang, Mona and De La Riega, Francisco and Wang, Zhun and Jiang, Jingzhi and Cheung, Alexander and Tai, Sean and Cha, Jonah and Tu, Jianhong and Han, Gabriel and Wang, Chenguang and He, Jingxuan and Guo, Wenbo and Song, Dawn},
-  booktitle = 	 {Proceedings of the 43rd International Conference on Machine Learning},
-  pages = 	 {112094--112108},
-  year = 	 {2026},
-  editor = 	 {Zhang, Tong and Dudik, Miroslav and Jaggi, Martin and Agarwal, Alekh and Li, Sharon and Schuurmans, Dale and Zhu, Jerry and Berkenkamp, Felix and Dong, Hanze and Bietti, Alberto},
-  volume = 	 {306},
-  series = 	 {Proceedings of Machine Learning Research},
-  month = 	 {06--11 Jul},
-  publisher =    {PMLR},
-  pdf = 	 {https://raw.githubusercontent.com/mlresearch/v306/main/assets/shi26r/shi26r.pdf},
-  url = 	 {https://proceedings.mlr.press/v306/shi26r.html},
-  abstract = 	 {AI has the potential to transform cybersecurity by enabling systems that can autonomously detect, analyze, and remediate software vulnerabilities. However, existing cybersecurity evaluations of AI systems are limited in scale or scope, and fail to capture the end-to-end lifecycle of real-world software vulnerability discovery and remediation. To address this gap, we propose CyberGym-E2E, a large-scale and realistic end-to-end cybersecurity benchmark that comprehensively evaluates AI agents’ abilities across the full lifecycle of vulnerability discovery, PoC generation, and patch generation. CyberGym-E2E is comprehensive and scalable, as we build an automated, agent-enhanced pipeline for transforming open-source vulnerability data into realistic evaluation environments. Currently, the benchmark consists of 920 real-world vulnerabilities across 139 different open-source projects.}
+@misc{php539,
+  author       = {{The PHP Group}},
+  title        = {{PHP} 5.3.9 Release Notes},
+  year         = {2012},
+  howpublished = {\url{https://www.php.net/ChangeLog-5.php#5.3.9}},
+  note         = {Acesso em dez. 2026}
 }
 
-@misc{he2026reprobenchbenchmarkingllmagents,
-      title={ReproBench: Benchmarking LLM Agents on Reproducing Vulnerability From Scratch}, 
-      author={Liang He and Sheng Wu and Haomiao Hao and Hongduo Zhao and Jia Yan and Purui Su},
-      year={2026},
-      eprint={2609.34450},
-      archivePrefix={arXiv},
-      primaryClass={cs.CR},
-      url={https://arxiv.org/abs/2609.34450}, 
+@misc{php538src,
+  author       = {{The PHP Group}},
+  title        = {{PHP} 5.3.8 Source Code: {Zend/zend\_hash.c}},
+  year         = {2011},
+  howpublished = {\url{https://museum.php.net/php5/php-5.3.8.tar.gz}},
+  note         = {Acesso em dez. 2026}
 }
 
-@ARTICLE{11580353,
-  author={Addis, Robel and Porter, Kiran and Ryan, Jayden and Stull, Micah and Xu, Shengjie and Wagner, Paul and Honomichl, Robert and Forsyth, Steven},
-  journal={IEEE Access}, 
-  title={LLM-Based Intelligent Agents for Cybersecurity: A Tutorial and Survey of Automated Vulnerability Discovery}, 
-  year={2026},
-  volume={14},
-  number={},
-  pages={100884-100917},
-  keywords={Modeling;Large language models;Cognition;Cognitive systems;Tools;Security;Surveys;Penetration testing;Context;Computer security;Large language models (LLMs);AI agents;cybersecurity;autonomous penetration testing;prompt engineering;vulnerability discovery;static application security testing (SAST);multi-agent systems;chain-of-thought (CoT);ReAct;Plan-then-Execute (PtE)},
-  doi={10.1109/ACCESS.2026.3707573}}
-
-@misc{wiz2026php2shell,
-  author       = {Tzadik, Sagi and Tamari, Shir and Ohfeld, Nir and Schwartz, Tomer},
-  title        = {{PHP2Shell}: {AI} uncovers critical {RCE} vulnerabilities affecting 70\% of the Internet},
-  howpublished = {Wiz Blog},
-  year         = {2026},
-  month        = oct,
-  url          = {https://www.wiz.io/blog/php2shell-php-rce},
-  note         = {Acesso em: 11 nov. 2026}
+@misc{bernstein,
+  author       = {Bernstein, Daniel J.},
+  title        = {Hash Functions},
+  year         = {2011},
+  howpublished = {\url{https://cr.yp.to/hash.html}},
+  note         = {Acesso em dez. 2026}
 }
 
-@misc{openai2026disclosure,
-  author       = {{OpenAI}},
-  title        = {Patch the Planet: global response coordination as agents uncover critical vulnerabilities},
-  howpublished = {OpenAI},
-  year         = {2026},
-  month        = oct,
-  url          = {https://openai.com/index/coordinated-disclosure-of-critical-vulnerabilities/},
-  note         = {Acesso em: 11 nov. 2026}
+@article{amdahl1967,
+  author  = {Amdahl, Gene M.},
+  title   = {Validity of the Single Processor Approach to Achieving Large Scale Computing Capabilities},
+  journal = {Proceedings of the AFIPS Spring Joint Computer Conference},
+  year    = {1967},
+  volume  = {30},
+  pages   = {483--485}
 }
 
-@misc{php2026ghsa6wmf,
-  author       = {{PHP Group}},
-  title        = {{RCE} via stale global state ({CVE-2026-109619})},
-  howpublished = {GitHub Security Advisory GHSA-6wmf-4rv5-p3rp, php/php-src},
-  year         = {2026},
-  month        = oct,
-  url          = {https://github.com/php/php-src/security/advisories/GHSA-6wmf-4rv5-p3rp},
-  note         = {Acesso em: 11 nov. 2026}
+@inproceedings{gunther1993,
+  author    = {Gunther, Neil J.},
+  title     = {A Simple Capacity Model of Massively Parallel Transaction Systems},
+  booktitle = {Proceedings of the Computer Measurement Group Conference},
+  year      = {1993},
+  pages     = {1035--1045}
 }
 
-@misc{php2026ghsaw8hw,
-  author       = {{PHP Group}},
-  title        = {{RCE} via {OOM} corruption ({CVE-2026-109618})},
-  howpublished = {GitHub Security Advisory GHSA-w8hw-w9fx-j79w, php/php-src},
-  year         = {2026},
-  month        = oct,
-  url          = {https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w},
-  note         = {Acesso em: 11 nov. 2026}
+@inproceedings{schroeder2006,
+  author    = {Schroeder, Bianca and Wierman, Adam and Harchol-Balter, Mor},
+  title     = {Open Versus Closed: A Cautionary Tale},
+  booktitle = {Proceedings of the 3rd USENIX Symposium on Networked Systems Design and Implementation (NSDI)},
+  year      = {2006}
 }
 
-
-@misc{opencode2026,
-  author       = {{OpenCode}},
-  title        = {{OpenCode}: the open source coding agent},
-  howpublished = {Site oficial},
-  year         = {2026},
-  url          = {https://opencode.ai},
-  note         = {Acesso em: 11 nov. 2026}
+@article{little1961,
+  author  = {Little, John D. C.},
+  title   = {A Proof for the Queuing Formula: {L} = $\lambda${W}},
+  journal = {Operations Research},
+  year    = {1961},
+  volume  = {9},
+  number  = {3},
+  pages   = {383--387}
 }
 
-@misc{nvidia2026build,
-  author       = {{NVIDIA}},
-  title        = {{NVIDIA NIM} model catalog},
-  howpublished = {build.nvidia.com},
-  year         = {2026},
-  url          = {https://build.nvidia.com/models},
-  note         = {Acesso em: 11 nov. 2026}
+@article{tullsen1995,
+  author  = {Tullsen, Dean M. and Eggers, Susan J. and Levy, Henry M.},
+  title   = {Simultaneous Multithreading: Maximizing On-Chip Parallelism},
+  journal = {ACM SIGARCH Computer Architecture News},
+  year    = {1995},
+  volume  = {23},
+  number  = {2},
+  pages   = {392--403}
 }
 
-@misc{nvidia2026nimfaq,
-  author       = {{NVIDIA}},
-  title        = {{NVIDIA NIM FAQ}},
-  howpublished = {NVIDIA Developer Forums},
-  year         = {2026},
-  url          = {https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317},
-  note         = {Acesso em: 11 nov. 2026}
+@misc{intel2021,
+  author       = {{Intel Corporation}},
+  title        = {12th Generation {Intel} Core Processors: Performance Hybrid Architecture},
+  year         = {2021},
+  howpublished = {\url{https://www.intel.com/content/www/us/en/products/docs/processors/core/12th-gen-core-processors.html}},
+  note         = {Acesso em dez. 2026}
 }
 
-@misc{osi2024osaid,
-  author       = {{Open Source Initiative}},
-  title        = {The Open Source {AI} Definition -- 1.0},
-  howpublished = {Open Source Initiative},
-  year         = {2024},
-  url          = {https://opensource.org/ai/open-source-ai-definition},
-  note         = {Acesso em: 11 nov. 2026}
+@article{dean2013,
+  author  = {Dean, Jeffrey and Barroso, Luiz Andr{\'e}},
+  title   = {The Tail at Scale},
+  journal = {Communications of the ACM},
+  year    = {2013},
+  volume  = {56},
+  number  = {2},
+  pages   = {74--80}
 }
 
-
-@misc{nvidia2026deepseek,
-  author       = {{NVIDIA}},
-  title        = {deepseek-v4.1-flash (deepseek-ai)},
-  howpublished = {build.nvidia.com},
-  year         = {2026},
-  url          = {https://build.nvidia.com/deepseek-ai/deepseek-v4.1-flash},
-  note         = {Acesso em: 11 nov. 2026}
-}
-
-@misc{nvidia2026glm,
-  author       = {{NVIDIA}},
-  title        = {glm-5-3-flash (z-ai)},
-  howpublished = {build.nvidia.com},
-  year         = {2026},
-  url          = {https://build.nvidia.com/z-ai/glm-5-3-flash},
-  note         = {Acesso em: 11 nov. 2026}
-}
-
-
-@misc{nvidia2026kimi,
-  author       = {{NVIDIA}},
-  title        = {kimi-k3.1-pro (moonshotai)},
-  howpublished = {build.nvidia.com},
-  year         = {2026},
-  url          = {https://build.nvidia.com/moonshotai/kimi-k3_1-pro},
-  note         = {Acesso em: 11 nov. 2026}
+@misc{apache22,
+  author       = {{The Apache Software Foundation}},
+  title        = {Apache {HTTP} Server 2.2 Documentation: prefork {MPM}},
+  year         = {2011},
+  howpublished = {\url{https://httpd.apache.org/docs/2.2/mod/prefork.html}},
+  note         = {Acesso em dez. 2026}
 }

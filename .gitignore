@@ -11,6 +11,7 @@ experiments/results/runs/
 experiments/work/
 work/
 php/resultados_seed2026/requisicoes.csv
-experiments/cve2011-4885/results/
+experiments/cve2011-4885/results/raw/
+experiments/cve2011-4885/results/pilot-quick/
 **/__pycache__/
 .venv/
