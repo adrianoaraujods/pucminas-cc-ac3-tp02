@@ -1,0 +1,10 @@
+{
+ "model": "nvidia/moonshotai/kimi-k3.1-pro",
+ "opencode": "opencode v2.4.3",
+ "date": "2026-12-02T10:50:07-03:00",
+ "returncode": 1,
+ "stdout": "",
+ "stderr": "request failed with HTTP 429: {\"status\":429,\"title\":\"Too Many Requests\"}\n\u001b[93m\u001b[1m! \u001b[0mretrying (attempt 8): Service temporarily overloaded\n\u001b[93m\u001b[1m! \u001b[0mretrying (attempt 9): Service temporarily overloaded\n\u001b[93m\u001b[1m! \u001b[0mretrying (attempt 10): Provider request failed with HTTP 429: {\"status\":429,\"title\":\"Too Many Requests\"}\n\u001b[93m\u001b[1m! \u001b[0mretrying (attempt 11): Service temporarily overloaded\n\u001b[91m\u001b[1mError: \u001b[0mProvider request failed with HTTP 429: {\"status\":429,\"title\":\"Too Many Requests\"}\n",
+ "ok": false,
+ "seconds": 90.9
+}

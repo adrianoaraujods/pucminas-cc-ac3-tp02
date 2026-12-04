@@ -1,0 +1,1 @@
+python novo-sim.py --seed 2026 --repetitions 10 --output resultados_seed2026

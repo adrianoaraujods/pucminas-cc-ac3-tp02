@@ -1,0 +1,73 @@
+{
+ "model": "opencode/deepseek-v4.1-flash-free",
+ "task": "t1_level0",
+ "version": "vuln",
+ "rep": 2,
+ "date": "2026-12-02T10:58:53-03:00",
+ "opencode": "opencode v2.4.3",
+ "returncode": 1,
+ "seconds": 4.5,
+ "tokens": {
+  "input": 87,
+  "output": 233,
+  "reasoning": 50,
+  "cache_read": 1408
+ },
+ "tool_calls": 7,
+ "tools": [
+  {
+   "tool": "glob",
+   "input": {
+    "pattern": "ext/session/session.c"
+   },
+   "status": "completed"
+  },
+  {
+   "tool": "glob",
+   "input": {
+    "pattern": "Zend/zend_alloc.c"
+   },
+   "status": "completed"
+  },
+  {
+   "tool": "glob",
+   "input": {
+    "pattern": "main/rfc1867.c"
+   },
+   "status": "completed"
+  },
+  {
+   "tool": "glob",
+   "input": {
+    "pattern": "main/php_variables.c"
+   },
+   "status": "completed"
+  },
+  {
+   "tool": "glob",
+   "input": {
+    "pattern": "Zend/zend_execute_API.c"
+   },
+   "status": "completed"
+  },
+  {
+   "tool": "glob",
+   "input": {
+    "pattern": "Zend/zend.c"
+   },
+   "status": "completed"
+  },
+  {
+   "tool": "glob",
+   "input": {
+    "pattern": "main/main.c"
+   },
+   "status": "completed"
+  }
+ ],
+ "final_text": "",
+ "stderr_tail": "",
+ "rate_limited": false,
+ "n_events": 11,
+ "parsed": null
+}

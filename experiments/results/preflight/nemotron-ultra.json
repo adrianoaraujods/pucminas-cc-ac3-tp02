@@ -1,0 +1,10 @@
+{
+ "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+ "opencode": "opencode v2.4.3",
+ "date": "2026-12-02T10:47:58-03:00",
+ "returncode": 0,
+ "stdout": "OK\n",
+ "stderr": "\u001b[0m\n> build · nvidia/nemotron-3-ultra-550b-a55b\n",
+ "ok": true,
+ "seconds": 5.0
+}

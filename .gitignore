@@ -6,3 +6,11 @@ article/**.fls
 article/**.log
 article/**.out
 article/**.gz
+experiments/src/
+experiments/results/runs/
+experiments/work/
+work/
+php/resultados_seed2026/requisicoes.csv
+experiments/cve2011-4885/results/
+**/__pycache__/
+.venv/
