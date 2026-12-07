@@ -46,31 +46,43 @@ continua acessível na tag e no histórico do repositório.
 - `run_scenario.py`: sobe o contêiner com `--cpuset-cpus`, fixa o gerador
   nas CPUs livres, mede CPU do cgroup antes/depois e grava CSV + JSON.
 - `run_matrix.py`: estágios `calibration`, `main`, `fix`, `fix_rate`,
-  `quick` e `all`.
+  `ablation`, `quick` e `all`.
 - `analyze.py`: agrega os dados e gera as figuras do artigo.
 - `topologies.py`: 10 topologias de 1 P-core a 8 P+8 E.
 
-### 2.4 Medições preliminares
+### 2.4 Medições finais
 
-Custo de uma requisição isolada, PHP 5.3.8:
+Custo de uma requisição isolada, PHP 5.3.8, 5 repetições:
 
-| K | 1 P-core | 1 E-core |
-|---|---|---|
-| 1.000 | ~4 ms | — |
-| 4.000 | ~47 ms | — |
-| 8.000 | ~177 ms | — |
-| 16.000 | ~729 ms | ~1.500 ms |
-| 32.000 | ~930 ms | — |
+| K | 1 P-core | 1 E-core | E/P |
+|---|---|---|---|
+| 1.000 | 1,87 ms | 3,17 ms | 1,69 |
+| 4.000 | 21,3 ms | 35,9 ms | 1,68 |
+| 8.000 | 79,4 ms | 137,2 ms | 1,73 |
+| 16.000 | 272,2 ms | 494,8 ms | 1,82 |
+| 32.000 | 923,4 ms | 1.402,1 ms | 1,52 |
 
-PHP 5.3.9 com o padrão `max_input_vars=1000`: K = 16.000 → ~7 ms. Com o
-limite elevado para 100.000, volta a ~750 ms — a correção é o limite, não
-a versão por si só.
+Ajuste `C(K) = a·K² + b·K`: P-core a = 7,73×10⁻⁷, b = 4,16×10⁻³,
+R² = 0,9998; E-core a = 9,78×10⁻⁷, b = 1,28×10⁻², R² = 0,9976.
 
-Em 8 P-cores, 32 conexões de ataque com K = 32.000 derrubaram a
-disponibilidade legítima para 0% em uma janela de 5 s. A mesma carga em
-taxa fixa de 8 req/s não derrubou a disponibilidade, mas consumiu ~38 s de
-CPU do servidor em 5 s — o custo aparece na utilização, não
-necessariamente na latência legítima.
+Matriz principal (7 topologias × 6 intensidades × 3 repetições × 15 s),
+PHP 5.3.8, K = 32.000:
+
+| Topologia | Pico de ataque (req/s) | Custo (s) | Colapso (conexões) |
+|---|---|---|---|
+| 1p | 1,04 | 0,96 | 4 |
+| 2p | 2,13 | 0,94 | 8 |
+| 4p | 4,24 | 0,94 | 16 |
+| 8p | 8,38 | 0,95 | 32 |
+| 8p_ht | 7,71 | 2,08 | 32 |
+| 8e | 3,20 | 2,50 | 16 |
+| 4p4e | 5,89 | 1,36 | 32 |
+
+Correção: 5.3.9 com `max_input_vars=1000` custa 6,7 ms e mantém 100% de
+disponibilidade com 32 conexões; a vazão de ataque chega a 1.230 req/s.
+Com `max_input_vars=100000`, volta a 963 ms e a 0% com 32 conexões. Em
+taxa fixa, o limiar do 5.3.8 em 8 P-cores é 8 req/s; em 16 req/s a
+disponibilidade cai a 2,6%, enquanto o 5.3.9 fica em 100% e 1,4% de CPU.
 
 ### 2.5 Documentação
 
@@ -81,20 +93,13 @@ necessariamente na latência legítima.
 
 ## 3. O que falta
 
-1. **Coleta final:** estágio principal (7 topologias × 6 intensidades ×
-   3–5 repetições), correção (5.3.8 vs 5.3.9) e taxa fixa.
-2. **Análise:** ajuste `custo(K) ≈ a·K² + b·K`, limiar de saturação λ\*,
-   comparação P vs E vs SMT.
-3. **Artigo:** reescrita completa de `article/main.tex` e
-   `article/sbc-template.bib` (em andamento).
-4. **Extras:** pôster, seminário e pareceres.
+1. **Extras:** pôster, seminário e pareceres.
+2. **Opcional:** repetir a matriz com PHP-FPM, rede real ou simulador
+   calibrado (trabalho futuro no artigo).
 
 ## 4. Decisões pendentes
 
 - Confirmar com o professor a mudança de objeto da Etapa 1 para a Etapa 2.
-- Definir se o simulador calibrado entra como bônus ou fica como trabalho
-  futuro.
-- Fechar o número de repetições (3 para o prazo, 5 para o artigo).
 
 ## 5. Riscos
 
@@ -115,6 +120,7 @@ docker build --build-arg PHP_VERSION=5.3.9 -t php539-apache .
 
 cd ../harness
 python3 run_matrix.py --stage quick
+python3 run_matrix.py --stage all --reps 3 --duration 15
 python3 analyze.py
 ```
 

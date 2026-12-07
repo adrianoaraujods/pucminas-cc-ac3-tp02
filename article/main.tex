@@ -30,6 +30,11 @@
 \setlength{\belowcaptionskip}{2pt}
 \setlength{\parskip}{0pt}
 
+% Rótulos em português (sem ativar babel, que conflita com o template SBC)
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\refname}{Referências}
+
 \title{Núcleos não são a correção: disponibilidade de um servidor web PHP sob colisão de hash (CVE-2011-4885) em uma CPU híbrida\thanks{O código-fonte, os dados brutos e os scripts deste projeto estão disponíveis em:
 \url{https://github.com/adrianoaraujods/pucminas-cc-ac3-tp02}}}
 
@@ -126,12 +131,24 @@ ganho marginal de um E-core ou de um thread SMT pode ser bem menor do que o
 de um P-core, e o ponto em que ``comprar núcleos'' deixa de compensar
 precisa ser medido, não suposto.
 
+\textbf{Hipótese e objetivos.} Nossa hipótese é que adicionar núcleos
+aumenta a capacidade de forma aproximadamente linear e desloca o ponto de
+saturação, mas não elimina a vulnerabilidade --- como o custo de CPU por
+requisição é escolhido pelo atacante, nenhum número plausível de núcleos
+impede o colapso ---, enquanto a correção do PHP, ao limitar esse custo,
+muda o problema de forma estrutural; o tipo de núcleo (P-core, E-core ou
+thread SMT) altera apenas a constante de capacidade, não a ordem de
+grandeza. O objetivo deste trabalho é testar essa hipótese, medindo em um
+ambiente reprodutível o custo por requisição de ataque e as curvas de
+disponibilidade sob diferentes números e tipos de núcleos, e comparando a
+versão vulnerável com a corrigida.
+
 Este trabalho faz três contribuições. Primeiro, descreve um ambiente
 reprodutível, inteiramente local, que executa PHP 5.3.8 e 5.3.9 em
 contêineres com topologias de CPU controladas. Segundo, mede o custo de uma
 requisição de ataque em função de $K$ e calibra um modelo quadrático
 simples. Terceiro, mede curvas de disponibilidade para 1, 2, 4 e 8 P-cores,
-8 P-cores com SMT, 1, 2, 4 e 8 E-cores e uma mistura 4P+4E, sob ataque
+8 P-cores com SMT, 8 E-cores e uma mistura 4P+4E, sob ataque
 fechado (número fixo de conexões) e aberto (taxa fixa de requisições), e
 compara a versão vulnerável com a corrigida. O resultado central é que
 núcleos deslocam o ponto de saturação, mas não alteram o fato de que a
@@ -140,12 +157,13 @@ a correção do PHP vale mais do que qualquer número plausível de núcleos.
 
 O restante do artigo está organizado assim. A Seção~\ref{sec:relacionados}
 discute trabalhos relacionados. A Seção~\ref{sec:fundamento} explica o
-mecanismo do CVE-2011-4885. A Seção~\ref{sec:metodologia} descreve o
-ambiente, as topologias, a carga e as métricas. A
-Seção~\ref{sec:resultados} apresenta os resultados. A
-Seção~\ref{sec:discussao} discute o limite de escalar núcleos. A
-Seção~\ref{sec:ameacas} trata das ameaças à validade e a
-Seção~\ref{sec:conclusao} conclui.
+mecanismo do CVE-2011-4885. A Seção~\ref{sec:ambiente} descreve a máquina e
+as topologias de CPU, e a Seção~\ref{sec:metodologia} descreve a carga, o
+payload e as métricas. A Seção~\ref{sec:resultados} apresenta os
+resultados. A Seção~\ref{sec:discussao} discute o limite de escalar
+núcleos. A Seção~\ref{sec:ameacas} trata das ameaças à validade, a
+Seção~\ref{sec:conclusao} conclui e a Seção~\ref{sec:futuro} aponta
+trabalhos futuros.
 
 %-----------------------------------------------
 % TRABALHOS RELACIONADOS
@@ -246,9 +264,9 @@ ablação que o experimento inclui.
 %-----------------------------------------------
 % METODOLOGIA
 %-----------------------------------------------
-\section{Metodologia}\label{sec:metodologia}
+\section{Ambiente experimental}\label{sec:ambiente}
 
-\subsection{Ambiente}
+\subsection{Infraestrutura}
 
 A Tabela~\ref{tab:ambiente} resume o ambiente. O servidor executa em um
 contêiner Debian 7 (wheezy), com Apache 2.2 prefork \cite{apache22} e PHP
@@ -320,6 +338,8 @@ Nome & CPUs & Workers & Descrição \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\section{Metodologia}\label{sec:metodologia}
 
 \subsection{Payload e calibração}
 
@@ -422,10 +442,9 @@ O custo por requisição é uma função do trabalho de comparação de chaves,
 que é predominantemente dependente de memória e de branches. Nesse tipo de
 carga, um E-core é mais lento que um P-core, mas não proporcionalmente à
 diferença de área: a calibração mostra um fator de aproximadamente 1,5 a
-1,8 entre os dois tipos, dependendo de $K$. O SMT também rende menos que o
+1,9 entre os dois tipos, dependendo de $K$. O SMT também rende menos que o
 dobro: dois threads em um P-core compartilham a unidade de execução e a
-hierarquia de memória, e o ganho observado é substancialmente menor que
-2$\times$. Assim, \texttt{8p\_ht} não se comporta como 16 P-cores, e
+hierarquia de memória, e o ganho de vazão observado é praticamente nulo. Assim, \texttt{8p\_ht} não se comporta como 16 P-cores, e
 \texttt{8e} não se comporta como 8 P-cores.
 
 Isso tem uma consequência prática para o dimensionamento. Se o custo por
@@ -525,15 +544,20 @@ P-core e 1,4 segundo de um E-core. Sob taxa de ataque fixa, a
 disponibilidade colapsa quando a demanda de CPU do ataque alcança o número
 de núcleos; sob número fixo de conexões, a taxa de ataque cresce com a
 capacidade do servidor, de modo que adicionar núcleos desloca o ponto de
-colapso sem eliminá-lo.
+colapso sem eliminá-lo. Esses resultados confirmam a hipótese inicial:
+núcleos deslocam o ponto de saturação sem eliminá-lo, o tipo de núcleo
+altera apenas a constante de capacidade, e somente a correção muda o
+problema de forma estrutural.
 
 A comparação entre topologias mostra que P-cores, E-cores e SMT diferem por
-fatores de 1,5 a 1,8, não por ordens de grandeza. A correção do PHP 5.3.9,
+fatores de 1,5 a 1,9, não por ordens de grandeza. A correção do PHP 5.3.9,
 por outro lado, reduz o custo por requisição em mais de duas ordens de
 grandeza, o que nenhum número plausível de núcleos alcança. A conclusão
 prática é que, para ataques de complexidade algorítmica, capacidade e
 correção não são substitutos: núcleos compram tempo, mas o limite de
 entrada é o que muda o jogo.
+
+\section{Trabalhos futuros}\label{sec:futuro}
 
 Como trabalho futuro, pretendemos (i) repetir a matriz com PHP-FPM e com
 uma taxa legítima mais alta, (ii) incluir um simulador calibrado para

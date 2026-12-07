@@ -4,8 +4,7 @@
 
 A Tabela~\ref{tab:calibracao} mostra o tempo de resposta de uma requisição
 isolada, sem carga concorrente, em 1 P-core e em 1 E-core, com cinco
-repetições por ponto. A Figura~\ref{fig:custo} repete os mesmos dados em
-escala log-log.
+repetições por ponto.
 
 \begin{table}[htbp]
 \centering
@@ -26,13 +25,6 @@ $K$ & 1 P-core (ms) & 1 E-core (ms) & E/P \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.82\textwidth]{figures/fig1_custo_vs_k.pdf}
-\caption{Custo de uma requisição isolada em função do número de parâmetros
-colidentes $K$, em 1 P-core e em 1 E-core (escala log-log).}
-\label{fig:custo}
-\end{figure}
 
 O crescimento é claramente quadrático: dobrar $K$ de 4.000 para 8.000
 multiplica o custo por 3,7 no P-core e por 3,8 no E-core; de 8.000 para
@@ -41,16 +33,198 @@ $C(K) = aK^2 + bK$ produz, para o P-core,
 $a = 7{,}73 \times 10^{-7}$ ms/$K^2$ e $b = 4{,}16 \times 10^{-3}$ ms/$K$,
 com $R^2 = 0{,}9998$; para o E-core,
 $a = 9{,}78 \times 10^{-7}$ ms/$K^2$ e $b = 1{,}28 \times 10^{-2}$ ms/$K$,
-com $R^2 = 0{,}9976$. O termo quadrático domina a partir de $K \approx
-2.000$; o termo linear corresponde ao custo de varrer o corpo e ao
-tratamento de cada par.
+com $R^2 = 0{,}9976$. O termo quadrático supera o linear em torno de
+$K \approx 5.400$ no P-core e de $K \approx 13.100$ no E-core; o termo
+linear corresponde ao custo de varrer o corpo e de tratar cada par.
 
 O E-core é consistentemente mais lento, mas por um fator modesto: a razão
-E/P fica entre 1,5 e 1,8 na faixa medida. A diferença entre os
+E/P fica entre 1,5 e 1,9 na faixa medida. A diferença entre os
 coeficientes quadráticos é ainda menor (1,27), o que sugere que a
 eficiência por ciclo do E-core nesta carga é próxima da do P-core e que
 parte da diferença vem da frequência. Para o argumento deste artigo, o
 ponto importante é a ordem de grandeza: uma única requisição de 512 KB
 ($K = 32.000$) consome cerca de 0,92 s de um P-core e 1,40 s de um E-core,
-enquanto uma requisição legítima custa cerca de 0,3 ms. A amplificação é
-de aproximadamente três mil vezes em tempo de CPU por requisição.
+enquanto uma requisição legítima custa cerca de 0,9 ms. A amplificação é
+de aproximadamente mil vezes em tempo de CPU por requisição no P-core e
+de 1.500 vezes no E-core.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig1_custo_vs_k.pdf}
+\caption{Custo de uma requisição isolada em função do número de parâmetros
+colidentes $K$, em 1 P-core e 1 E-core (escala log-log, $n=5$). A
+inclinação próxima de 2 confirma o regime quadrático.}
+\label{fig:custo}
+\end{figure}
+
+A Figura~\ref{fig:custo} mostra o mesmo custo em escala log-log: as duas
+curvas são retas de inclinação próxima de 2, a assinatura de um regime
+$O(K^2)$, e o E-core fica paralelo ao P-core, deslocado para cima pelo
+fator E/P.
+
+\subsection{Escalabilidade em P-cores}\label{sec:pcores}
+
+A Figura~\ref{fig:disponibilidade} mostra a disponibilidade legítima em
+função do número de conexões de ataque, para as sete topologias, e a
+Tabela~\ref{tab:capacidade} resume a vazão de ataque de pico e o custo
+implícito por requisição. Em P-cores, a capacidade cresce de forma
+praticamente linear: 1,04, 2,13, 4,24 e 8,38 requisições de ataque por
+segundo em 1, 2, 4 e 8 P-cores, ou seja, cerca de 1,05 por núcleo, com
+variação entre repetições de até 4\%.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.68\textwidth]{figures/fig2_disponibilidade.pdf}
+\caption{Disponibilidade legítima em função do número de conexões de
+ataque (PHP 5.3.8, $K = 32.000$). Cada ponto é a média de três
+repetições; as barras de erro são o desvio padrão.}
+\label{fig:disponibilidade}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Capacidade de ataque e custo por requisição (PHP 5.3.8,
+$K = 32.000$). ``Núcleos'' conta núcleos físicos; \texttt{8p\_ht} usa dois
+threads por P-core.}
+\label{tab:capacidade}
+\begin{tabular}{lrrrrr}
+\toprule
+Topologia & Núcleos & Workers & Pico (req/s) & Custo (s) & Por núcleo \\
+\midrule
+\texttt{1p}    & 1 & 1  & 1,04  & 0,96 & 1,04 \\
+\texttt{2p}    & 2 & 2  & 2,13  & 0,94 & 1,07 \\
+\texttt{4p}    & 4 & 4  & 4,24  & 0,94 & 1,06 \\
+\texttt{8p}    & 8 & 8  & 8,38  & 0,95 & 1,05 \\
+\texttt{8p\_ht}& 8 & 16 & 7,71  & 2,08 & 0,96 \\
+\texttt{8e}    & 8 & 8  & 3,20  & 2,50 & 0,40 \\
+\texttt{4p4e}  & 8 & 8  & 5,89  & 1,36 & 0,74 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O ponto de colapso também dobra com o número de P-cores: a maior
+intensidade com disponibilidade de 100\% é 2 conexões em 1 P-core, 4 em
+2 P-cores, 8 em 4 P-cores e 16 em 8 P-cores. A latência p95 imediatamente
+antes do colapso é de 1.837 ms, 1.792 ms, 1.648 ms e 1.546 ms,
+respectivamente --- sempre logo abaixo do timeout de 2 s. Isso é o
+comportamento de uma fila: enquanto o atraso estimado cabe no orçamento
+de 2 s, a requisição legítima é atendida; quando não cabe, ela vira
+indisponibilidade. O colapso não é gradual porque a métrica é binária em
+relação ao timeout.
+
+A utilização de CPU confirma a saturação: em 1 P-core, a execução com 2
+conexões já consome 99,7\% do núcleo; em 2, 4 e 8 P-cores, as execuções no
+limiar consomem 99,7\%, 100\% e 100\%. O servidor não está ocioso nem
+desperdiçando núcleos: ele está processando o ataque até o limite e
+deixando a fila legítima esperar.
+
+\subsection{Tipo de núcleo}\label{sec:tipos}
+
+A comparação entre tipos de núcleo é feita com o mesmo número de núcleos
+físicos e o mesmo $K$. Oito E-cores entregam 3,20 requisições de ataque
+por segundo, contra 8,38 de oito P-cores: 2,6 vezes menos, ou 0,40 por
+núcleo contra 1,05. O custo implícito por requisição sobe de 0,95 s para
+2,50 s. Parte da diferença vem da frequência e da eficiência por ciclo;
+parte vem da contenção de cache quando oito E-cores processam, ao mesmo
+tempo, um balde de hash de 32.000 chaves. A calibração isolada mostrava
+1,40 s por requisição em um E-core, mas sob carga concorrente o custo
+efetivo sobe para 2,50 s.
+
+A topologia mista confirma um modelo aditivo simples. Com quatro P-cores
+e quatro E-cores, a capacidade prevista é $4 \times 1{,}05 + 4 \times
+0{,}40 = 5{,}8$ req/s; a medida foi 5,89 req/s, dentro de 2\%. Ou seja,
+nesta carga, o tipo de núcleo contribui com uma taxa aproximadamente
+constante por núcleo, e a mistura se comporta como a soma das partes.
+
+O SMT tem um efeito diferente. Oito P-cores com dois threads cada
+(\texttt{8p\_ht}) entregam 7,71 req/s, praticamente a mesma vazão de oito
+P-cores com um thread (8,38 req/s), mas com o dobro de conexões toleradas:
+o colapso em \texttt{8p\_ht} ocorre entre 16 e 32 conexões, contra 16 em
+\texttt{8p}. O motivo é que cada thread SMT executa a cerca de metade da
+velocidade: o tempo de serviço por requisição dobra de aproximadamente
+1,0 s para 2,1 s. O SMT não aumenta a capacidade de trabalho; ele apenas
+permite manter mais requisições em voo e esconder a latência de memória.
+Para um ataque de CPU, isso é uma troca ruim: mais conexões cabem, mas a
+vazão não cresce.
+
+A Figura~\ref{fig:p95} mostra a latência p95. Em \texttt{8e}, a
+disponibilidade já cai para 85\% com 8 conexões, enquanto \texttt{8p}
+permanece em 100\% com 8 e só colapsa com 32. Em \texttt{4p4e}, o
+comportamento fica entre os dois: 100\% com 8 conexões e 99,7\% com 16,
+com colapso em 32.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.68\textwidth]{figures/fig3_p95.pdf}
+\caption{Latência legítima p95 em função do número de conexões de ataque
+(PHP 5.3.8, $K = 32.000$). Pontos sem resposta bem-sucedida são omitidos;
+a linha tracejada marca o timeout de 2 s.}
+\label{fig:p95}
+\end{figure}
+
+\subsection{Mitigação}\label{sec:mitigacao}
+
+A Figura~\ref{fig:correcao} compara a versão vulnerável com a corrigida
+em 8 P-cores. Com 32 conexões, o PHP 5.3.8 tem 0\% de disponibilidade
+legítima e o PHP 5.3.9 tem 100\%, com p95 de 23 ms. A vazão de ataque
+sobe de 8,4 para 1.230 requisições por segundo --- um fator de 147. O
+custo por requisição cai de 0,95 s para cerca de 6,5 ms, coerente com a
+calibração: o limite de 1.000 variáveis reduz $K$ efetivo e elimina o
+termo quadrático.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig6_correcao.pdf}
+\caption{Disponibilidade legítima em 8 P-cores: PHP 5.3.8 (vulnerável)
+versus 5.3.9 (corrigido), com $K = 32.000$.}
+\label{fig:correcao}
+\end{figure}
+
+O estágio de taxa fixa separa o efeito de capacidade do efeito de
+adaptação do atacante. Com $\lambda = 8$ req/s, o PHP 5.3.8 ainda atende
+100\% da carga legítima, mas a p95 já sobe para 112 ms e a CPU chega a
+95\%. Com $\lambda = 16$ req/s, a disponibilidade cai para 2,6\% e a p95
+vai a 1.853 ms. O limiar $\lambda^*$ do PHP 5.3.8 em 8 P-cores é,
+portanto, 8 req/s, consistente com a capacidade medida de 8,4 req/s. O
+PHP 5.3.9, na mesma taxa de 16 req/s, consome 1,4\% da CPU e mantém 100\%
+de disponibilidade e p95 de 1 ms. A Figura~\ref{fig:taxa} mostra as duas
+curvas.
+
+Para isolar o papel do limite, o estágio de ablação executa a mesma
+versão 5.3.9 com \texttt{max\_input\_vars=100.000}. Nesse caso, uma
+requisição com $K=32.000$ volta a custar 963 ms --- praticamente o
+mesmo custo do 5.3.8 (923 ms) --- e, em 8 P-cores, o servidor volta a
+colapsar com 32 conexões: 0\% de disponibilidade e 8,5 requisições de
+ataque por segundo, contra 1.230 req/s e 100\% de disponibilidade com o
+limite padrão. O limite de 1.000 variáveis é, portanto, a correção
+efetiva; não há ganho de arquitetura que substitua a rejeição do corpo.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig8_taxa.pdf}
+\caption{Disponibilidade legítima sob taxa de ataque aberta, em 8
+P-cores, para PHP 5.3.8 e 5.3.9 ($K = 32.000$).}
+\label{fig:taxa}
+\end{figure}
+
+\subsection{O colapso é uma questão de fila}\label{sec:colapso}
+
+A Figura~\ref{fig:colapso} normaliza as curvas de disponibilidade pelo
+atraso de fila estimado. Para cada topologia, o custo por requisição é
+$c = \mathrm{workers} / \mathrm{pico}$, e o atraso de $N$ conexões em voo é
+$Nc/\mathrm{workers}$, dividido pelo timeout de 2 s. As curvas de 1, 2, 4 e
+8 P-cores colapsam quase exatamente sobre a mesma forma, com a transição
+em torno de 1. Isso mostra que o número de núcleos não muda a natureza do
+fenômeno: ele apenas desloca o ponto em que o atraso de fila esgota o
+orçamento de latência. A topologia \texttt{8e} se desvia um pouco porque
+o custo por requisição cresce sob carga concorrente, mas a forma geral se
+mantém.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig9_colapso_normalizado.pdf}
+\caption{Disponibilidade legítima em função do atraso de fila estimado,
+normalizado pelo timeout de 2 s. A linha tracejada marca o orçamento de
+latência.}
+\label{fig:colapso}
+\end{figure}

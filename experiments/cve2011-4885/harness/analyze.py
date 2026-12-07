@@ -218,7 +218,7 @@ def plots(aggregated: list[dict]) -> None:
         cal = read_csv(config.CALIBRATION_CSV)
         grouped: dict[tuple[str, int], list[float]] = defaultdict(list)
         for row in cal:
-            if row["status"] == "ok":
+            if row["status"] == "ok" and row["version"] == "5.3.8":
                 grouped[(row["topology"], int(row["k"]))].append(
                     float(row["latency_ms"])
                 )
@@ -432,16 +432,17 @@ def calibration_summary() -> list[dict]:
     if not config.CALIBRATION_CSV.exists():
         return []
     rows = read_csv(config.CALIBRATION_CSV)
-    grouped: dict[tuple[str, int], list[float]] = defaultdict(list)
+    grouped: dict[tuple[str, str, int], list[float]] = defaultdict(list)
     for row in rows:
         if row["status"] == "ok":
-            grouped[(row["topology"], int(row["k"]))].append(
+            grouped[(row["version"], row["topology"], int(row["k"]))].append(
                 float(row["latency_ms"])
             )
     out = []
-    for (topology, k), values in sorted(grouped.items()):
+    for (version, topology, k), values in sorted(grouped.items()):
         out.append(
             {
+                "version": version,
                 "topology": topology,
                 "k": k,
                 "n": len(values),
@@ -451,9 +452,10 @@ def calibration_summary() -> list[dict]:
         )
     write_csv(
         config.RESULTS_DIR / "calibration_summary.csv",
-        ["topology", "k", "n", "mean_ms", "sd_ms"],
+        ["version", "topology", "k", "n", "mean_ms", "sd_ms"],
         [
             {
+                "version": row["version"],
                 "topology": row["topology"],
                 "k": row["k"],
                 "n": row["n"],
@@ -473,7 +475,7 @@ def calibration_fit() -> list[dict]:
     rows = read_csv(config.CALIBRATION_CSV)
     grouped: dict[str, dict[int, list[float]]] = defaultdict(lambda: defaultdict(list))
     for row in rows:
-        if row["status"] != "ok":
+        if row["status"] != "ok" or row["version"] != "5.3.8":
             continue
         grouped[row["topology"]][int(row["k"])].append(float(row["latency_ms"]))
 
@@ -537,8 +539,12 @@ def capacity(aggregated: list[dict], rows: list[dict], main_k: int) -> list[dict
         if not candidates:
             continue
         # A vazão de ataque cresce até a saturação e depois cai (timeouts);
-        # o pico é a melhor estimativa da capacidade de serviço.
-        saturated = max(candidates, key=lambda row: row["attack_rps_mean"])
+        # o pico é a melhor estimativa da capacidade de serviço. Preferimos
+        # execuções em que o servidor ainda atendia a carga legítima, para
+        # não confundir saturação com colapso.
+        healthy = [row for row in candidates if row["availability_mean"] > 0]
+        pool = healthy or candidates
+        saturated = max(pool, key=lambda row: row["attack_rps_mean"])
         attack_rps = saturated["attack_rps_mean"]
         workers = next(
             (

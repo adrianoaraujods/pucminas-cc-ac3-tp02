@@ -70,11 +70,13 @@ Matriz principal (5.3.8, 7 topologias × 6 intensidades × repetições):
 python run_matrix.py --stage main --reps 3 --duration 15
 ```
 
-Correção (5.3.8 vs 5.3.9, conexões fixas e taxa fixa):
+Correção (5.3.8 vs 5.3.9, conexões fixas e taxa fixa) e ablação do
+`max_input_vars`:
 
 ```bash
 python run_matrix.py --stage fix --reps 3 --duration 15
 python run_matrix.py --stage fix_rate --reps 3 --duration 15
+python run_matrix.py --stage ablation --reps 3 --duration 15
 ```
 
 Tudo:
@@ -125,6 +127,22 @@ Em outra máquina, ajuste `harness/topologies.py`.
 - **Aquecimento:** 2 s, descartados.
 - **Métricas:** disponibilidade, p50/p95/p99, goodput, vazão de ataque,
   utilização de CPU (cgroup) e limiar de saturação.
+
+## Resultados principais
+
+Medidos nesta máquina (i7-13700KF), 3 repetições de 15 s, K = 32.000:
+
+- Custo isolado: 923 ms em 1 P-core, 1.402 ms em 1 E-core; ajuste
+  `a·K² + b·K` com R² de 0,9998 e 0,9976.
+- Capacidade de ataque (8 P-cores): 8,4 req/s; colapso da carga legítima
+  entre 16 e 32 conexões concorrentes.
+- Capacidade por núcleo: 1,05 req/s em P-core, 0,40 em E-core, 0,96 em
+  thread SMT (SMT não aumenta vazão).
+- 4P+4E: 5,89 req/s, próximo do modelo aditivo (5,8).
+- 5.3.9 com `max_input_vars=1000`: 6,7 ms por requisição, 100% de
+  disponibilidade com 32 conexões e 1.230 req/s de ataque.
+- 5.3.9 com `max_input_vars=100000`: volta a 963 ms e a 0% de
+  disponibilidade com 32 conexões.
 
 ## Saídas
 
