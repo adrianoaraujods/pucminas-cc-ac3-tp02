@@ -1,0 +1,244 @@
+% Banner / pôster científico — TP02 AC3
+% CVE-2011-4885: núcleos de CPU e disponibilidade de servidor web PHP
+% Layout reproduzido a partir de tp-2-banner-aciii.pdf (Canva, A2 retrato):
+% posições, tamanhos de fonte e espaçamentos medidos no PDF original (em pt).
+% Compilar com: latexmk banner.tex   (o latexmkrc aponta as fontes em assets/fonts/)
+% Fonte: Open Sauce One (SIL OFL), a mesma do original, em assets/fonts/.
+\documentclass{article}
+\usepackage[paperwidth=1190.55pt,paperheight=1683.78pt,
+            left=48.5pt,right=40pt,top=0pt,bottom=0pt,
+            headheight=0pt,headsep=0pt,footskip=0pt]{geometry}
+\usepackage[portuguese]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage{microtype}
+\usepackage{tikz}
+
+\graphicspath{{assets/}{../article/figures/}}
+
+% ---- Fonte: Open Sauce One, via t1osa.fd + opensauce.map ----
+\pdfmapfile{+opensauce.map}
+\renewcommand{\familydefault}{osa}
+\renewcommand{\bfdefault}{sb}
+\newcommand{\light}{\fontseries{l}\selectfont}
+\newcommand{\heavy}{\fontseries{b}\selectfont}
+
+% ---- Cor única do original: cinza-escuro quente ----
+\definecolor{ink}{HTML}{403B3B}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\JustifyingParindent}{0pt}
+\hyphenpenalty=10000 \exhyphenpenalty=10000 \emergencystretch=3em
+
+% ---- Régua + selo numerado + título de seção ----
+\newcommand{\prule}{\par\noindent\rule{\linewidth}{1pt}\par}
+\newcommand{\phead}[2]{%
+  \noindent\tikz[baseline=(b.base)]\node[fill=ink,minimum size=28pt,
+      inner sep=0pt,text=white] (b) {\fontsize{15.5}{15.5}\selectfont #1};%
+  \hspace{18pt}{\fontsize{28}{28}\selectfont #2}\par\vspace{13pt}%
+}
+\newcommand{\psection}[2]{\prule\vspace{14pt}\phead{#1}{#2}}
+
+% corpo de texto justificado: \body{tamanho}{entrelinha}{texto}
+\newcommand{\body}[3]{{\fontsize{#1}{#2}\selectfont\justifying #3\par}}
+
+\begin{document}
+\color{ink}%
+%================= CABEÇALHO (posições absolutas) =================
+\begin{tikzpicture}[remember picture,overlay,inner sep=0pt,
+    x=1pt,y=1pt,shift={(current page.north west)}]
+  \node[anchor=north west,align=left,text=ink,
+        font={\fontsize{36}{36}\selectfont\bfseries}] at (44,-104)
+    {\textls[-45]{Núcleos não são a correção:}\\
+     \textls[-45]{disponibilidade de um servidor web PHP}\\
+     \textls[-45]{sob colisão de hash (CVE-2011-4885)}\\
+     \textls[-45]{em uma CPU híbrida}};
+  \node[anchor=north west] at (745,-94)
+    {\includegraphics[width=216pt]{logo-cart.png}};
+  \node[anchor=north,align=center,text=ink,
+        font={\fontsize{18}{24}\selectfont}] at (848,-168)
+    {Computer Architecture and\\
+     Parallel Processing Team};
+  \node[anchor=north west] at (990,-32)
+    {\includegraphics[width=151pt]{logo-puc.png}};
+\end{tikzpicture}%
+\vspace*{270pt}
+
+%================= RESUMO / AUTORES =================
+\hspace*{1.2pt}\begin{minipage}{\dimexpr\linewidth-1.2pt}
+\body{15.75}{19.5}{\textbf{RESUMO:} Este artigo analisa o impacto do número e do
+tipo de núcleos de CPU na disponibilidade de servidores web PHP diante de
+ataques de complexidade algorítmica (CVE-2011-4885). Os resultados demonstram
+que, embora mais núcleos aumentem a capacidade de processamento, eles não
+impedem a saturação do servidor. Em contrapartida, a correção da
+vulnerabilidade reduz o custo computacional por requisição em mais de 100
+vezes, mostrando que a mitigação da falha é muito mais eficaz do que
+simplesmente ampliar o hardware.}
+
+\vspace{18pt}
+{\fontsize{22.5}{22.5}\selectfont Autores}\par\vspace{14pt}
+{\fontsize{15.5}{18}\selectfont\light
+Adriano Araújo, Artur Rizzi, Eduardo Aniceto, Izabel Chaves, Pedro Guimarães\\
+\{1464597, 1568608, 1593221, iopchaves, 1447017\}@pucminas.edu.br\\
+{\fontseries{sb}\selectfont Professor:} Matheus Alcântara Souza - matheusalcantara@pucminas.br\par}
+\end{minipage}
+
+\vspace{7pt}
+
+%================= 1. INTRODUÇÃO =================
+\psection{1}{Introdução}
+\body{13.2}{15}{Servidores web são sistemas de filas cuja disponibilidade
+depende da relação entre a demanda de requisições e a capacidade de
+processamento. Ataques de complexidade algorítmica, como o CVE-2011-4885,
+exploram entradas que elevam significativamente o custo computacional de cada
+requisição, podendo provocar a saturação do servidor mesmo com poucas
+solicitações. Nesse contexto, este trabalho investiga como diferentes
+quantidades e tipos de núcleos de CPU (P-cores, E-cores e SMT) influenciam a
+disponibilidade de servidores PHP sob ataque. Por meio de experimentos
+controlados com versões vulnerável e corrigida do PHP, são avaliados o custo
+das requisições e os limites de capacidade do servidor. O estudo busca
+demonstrar que o aumento de núcleos apenas adia a saturação, enquanto a
+correção da vulnerabilidade oferece uma mitigação muito mais significativa.}
+\vspace{2pt}
+
+%================= 2. OBJETIVO | 3. METODOLOGIA =================
+\prule\vspace{14pt}
+\begin{minipage}[t]{0.466\linewidth}
+  \phead{2}{Objetivo}
+  \body{14.2}{16.5}{Avaliar como a quantidade e o tipo de núcleos de CPU
+  influenciam a disponibilidade de servidores web PHP sob ataques de
+  complexidade algorítmica (CVE-2011-4885), comparando diferentes
+  configurações de hardware e versões do PHP, a fim de identificar os limites
+  de saturação e a eficácia da correção da vulnerabilidade na mitigação do
+  ataque.}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.497\linewidth}
+  \phead{3}{Metodologia}
+  \body{13.2}{15}{A metodologia consiste em experimentos controlados em
+  ambiente isolado, utilizando Apache e PHP nas versões 5.3.8 (vulnerável) e
+  5.3.9 (corrigida), executados em diferentes configurações de P-cores,
+  E-cores e SMT de um Intel Core i7-13700KF. Foram realizadas medições do
+  custo computacional de requisições maliciosas e testes de carga com taxas
+  fixas e conexões concorrentes, avaliando métricas como disponibilidade,
+  latência, vazão e utilização de CPU. Cada cenário foi executado com
+  repetições para comparar os resultados e identificar os limites de
+  saturação do servidor.}
+\end{minipage}
+\vspace{8pt}
+
+%================= 4. RESULTADOS =================
+\psection{4}{Resultados}
+\body{14.2}{16.5}{Os resultados demonstram que o custo das requisições
+maliciosas cresce quadraticamente com o número de parâmetros, consumindo
+aproximadamente 0,92 segundo em um P-core e 1,40 segundo em um E-core. A
+escalabilidade com P-cores ocorre de forma praticamente linear, enquanto
+E-cores apresentam menor capacidade e o SMT não proporciona aumento
+significativo na vazão. Entretanto, a principal constatação é que a ampliação
+do número de núcleos apenas adia a saturação do servidor. Já a correção do
+PHP 5.3.9 reduz o custo computacional em aproximadamente 147 vezes, mantendo
+100\% de disponibilidade, demonstrando que corrigir a vulnerabilidade é mais
+eficaz do que aumentar a capacidade de hardware.}
+\vspace{0pt}
+
+%================= 5. ANÁLISE =================
+\psection{5}{Análise}
+\body{14.2}{16.5}{A análise demonstra que o aumento de núcleos de CPU amplia a
+capacidade do servidor, mas não impede sua saturação, pois o atacante pode
+aumentar a quantidade de requisições conforme a capacidade disponível.
+P-cores apresentam melhor desempenho que E-cores, enquanto o SMT oferece pouco
+ganho de vazão. A queda de disponibilidade ocorre de forma abrupta quando a
+demanda de processamento ultrapassa a capacidade do servidor. Em
+contrapartida, a correção da vulnerabilidade, por meio do limite de
+parâmetros de entrada, reduz significativamente o custo computacional e
+representa uma estratégia de mitigação mais eficaz. Os resultados também
+devem ser considerados dentro das limitações do ambiente experimental, que
+utiliza uma única máquina e versões antigas do PHP e Apache.}
+
+\vspace{14pt}
+{\fontsize{9.5}{11.5}\selectfont\heavy
+\hspace*{-12pt}%
+\begin{minipage}[t]{340pt}
+  \vspace{0pt}\centering
+  \includegraphics[height=160pt]{fig2_disponibilidade.pdf}\par\vspace{6pt}
+  \justifying Figura 1. Disponibilidade legítima em função do número de
+  conexões de ataque (PHP 5.3.8, $K=32.000$). Cada ponto é a média de três
+  repetições; as barras de erro são o desvio padrão.\par
+\end{minipage}%
+\hspace{12pt}%
+\begin{minipage}[t]{362pt}
+  \vspace{0pt}\centering
+  \includegraphics[height=160pt]{fig6_correcao.pdf}\par\vspace{6pt}
+  \justifying Figura 3. Disponibilidade legítima em 8 P-cores: PHP 5.3.8
+  (vulnerável) versus 5.3.9 (corrigido), com $K=32.000$.\par
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{372pt}
+  \vspace{6pt}
+  Tabela 4. Capacidade de ataque e custo por requisição (PHP 5.3.8,
+  $K=32.000$). “Núcleos” conta núcleos físicos; \texttt{8p\_ht} usa dois
+  threads por P-core.\par\vspace{5pt}
+  {\mdseries\fontsize{11}{12.5}\selectfont
+  \setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.1}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr}
+  \toprule
+  Topologia & Núcleos & Workers & Pico (req/s) & Custo (s) & Por núcleo \\
+  \midrule
+  \texttt{1p}     & 1 & 1  & 1,04 & 0,96 & 1,04 \\
+  \texttt{2p}     & 2 & 2  & 2,13 & 0,94 & 1,07 \\
+  \texttt{4p}     & 4 & 4  & 4,24 & 0,94 & 1,06 \\
+  \texttt{8p}     & 8 & 8  & 8,38 & 0,95 & 1,05 \\
+  \texttt{8p\_ht} & 8 & 16 & 7,71 & 2,08 & 0,96 \\
+  \texttt{8e}     & 8 & 8  & 3,20 & 2,50 & 0,40 \\
+  \texttt{4p4e}   & 8 & 8  & 5,89 & 1,36 & 0,74 \\
+  \bottomrule
+  \end{tabular*}\par}
+\end{minipage}\par}
+
+\vfill
+
+%================= 6. CONCLUSÃO =================
+\psection{6}{Conclusão}
+\body{14.2}{16.5}{Conclui-se que o aumento da quantidade de núcleos de CPU
+amplia a capacidade de processamento, mas não impede a saturação de
+servidores web diante de ataques de complexidade algorítmica. Embora existam
+diferenças de desempenho entre P-cores, E-cores e SMT, a correção da
+vulnerabilidade CVE-2011-4885 apresenta resultados muito mais expressivos,
+reduzindo o custo computacional em mais de 100 vezes. Portanto, a expansão de
+hardware apenas adia o colapso, enquanto a aplicação de medidas corretivas e
+limites de entrada atua diretamente na causa do problema.}
+
+%================= REFERÊNCIAS =================
+\vspace{12pt}
+\prule
+\vspace{15pt}
+{\fontsize{10}{13.5}\selectfont\heavy\raggedright
+\begin{minipage}[t]{0.475\linewidth}\raggedright
+  CROSBY, S. A.; WALLACH, D. S. (2003). Denial of service via algorithmic
+  complexity attacks. Proceedings of the 12th USENIX Security Symposium,
+  p. 29--44.\par\vspace{13.5pt}
+  NIST (2011). CVE-2011-4885: PHP before 5.3.9 does not restrict the number
+  of form parameters. National Vulnerability Database.\par\vspace{13.5pt}
+  oCERT (2011). oCERT-2011-003: Denial of service through hash table
+  multi-collisions.\par\vspace{13.5pt}
+  LITTLE, J. D. C. (1961). A proof for the queuing formula: $L=\lambda W$.
+  Operations Research, 9(3), p. 383--387.
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.475\linewidth}\raggedright
+  INTEL CORPORATION (2021). 12th generation Intel Core processors:
+  Performance hybrid architecture.\par\vspace{13.5pt}
+  TULLSEN, D. M.; EGGERS, S. J.; LEVY, H. M. (1995). Simultaneous
+  multithreading: Maximizing on-chip parallelism. ACM SIGARCH Computer
+  Architecture News, 23(2), p. 392--403.
+\end{minipage}\par}
+\vspace*{12pt}
+
+\end{document}

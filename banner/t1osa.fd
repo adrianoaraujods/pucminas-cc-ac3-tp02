@@ -1,0 +1,11 @@
+% Open Sauce One (SIL OFL) — métricas geradas com otftotfm -e ec -fkern -fliga
+\ProvidesFile{t1osa.fd}
+\DeclareFontFamily{T1}{osa}{}
+\DeclareFontShape{T1}{osa}{l}{n}{<-> OpenSauceOne-Light--ec--Fkern--Fliga}{}
+\DeclareFontShape{T1}{osa}{m}{n}{<-> OpenSauceOne-Regular--ec--Fkern--Fliga}{}
+\DeclareFontShape{T1}{osa}{sb}{n}{<-> OpenSauceOne-SemiBold--ec--Fkern--Fliga}{}
+\DeclareFontShape{T1}{osa}{b}{n}{<-> OpenSauceOne-Bold--ec--Fkern--Fliga}{}
+\DeclareFontShape{T1}{osa}{bx}{n}{<->ssub * osa/sb/n}{}
+\DeclareFontShape{T1}{osa}{m}{it}{<->ssub * osa/m/n}{}
+\DeclareFontShape{T1}{osa}{m}{sl}{<->ssub * osa/m/n}{}
+\endinput

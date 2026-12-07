@@ -15,3 +15,8 @@ experiments/cve2011-4885/results/raw/
 experiments/cve2011-4885/results/pilot-quick/
 **/__pycache__/
 .venv/
+banner/**.aux
+banner/**.fdb_latexmk
+banner/**.fls
+banner/**.log
+banner/**.gz

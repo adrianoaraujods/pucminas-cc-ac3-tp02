@@ -1,0 +1,5 @@
+# Fonte Open Sauce One (TrueType) para pdfLaTeX: métricas em assets/fonts/
+$pdf_mode = 1;
+my $f = './assets/fonts//:';
+$ENV{TFMFONTS} = $f; $ENV{VFFONTS} = $f; $ENV{TTFONTS} = $f;
+$ENV{ENCFONTS} = $f; $ENV{TEXFONTMAPS} = $f;
